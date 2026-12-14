@@ -33,10 +33,8 @@ local CONFIG = {
                                 -- "Gamepad_RightThumbstick" for RS / R3 (the Hunt screen already uses R3). Read directly, not through the game's bindings.
     PAD_ICON          = "/Game/Art/UI/InGame/Common/ControlKey/Icon_Pad_L_Push_Sprite.Icon_Pad_L_Push_Sprite",
                                 -- the key icon drawn on the button in controller mode (Icon_Pad_R_Push_Sprite for R3)
-    PAD_ICON_SCALE    = 0.8,    -- size of the L3 icon next to the game's own key icons (console: autoclear iconscale <n>)
-    PAD_ICON_SCALE_DUNGEON = 0.9,     -- the same on the dungeon screens, which draw their key icons bigger
-    PAD_ICON_OFFSET_Y = 4,      -- moves the L3 icon down (pixels) to line up with the game's round key icons
-    PAD_ICON_OFFSET_Y_DUNGEON = 1,    -- the same on the dungeon screens
+    PAD_ICON_SCALE    = 0.9,    -- size of the L3 icon next to the game's own key icons (console: autoclear iconscale <n>)
+    PAD_ICON_OFFSET_Y = 1,      -- moves the L3 icon down (pixels) to line up with the game's round key icons
     MATCH_SIZE        = false,  -- debug: measure the game's button and force ours to its size
     USE_DIALOG        = true,   -- the button opens a confirm dialog with charges and recharge timers first
     DIALOG_POPUP      = 48,     -- the game's popup type used for it (DENM_PopupPanelType 48 = PublicMultiPurpose)
@@ -793,9 +791,9 @@ local function sync_icon(entry)
                     ok_[f]:SetBrush(tk[f].Brush)
                     ok_[f]:SetBrushResourceObject(pad_sprite)
                     ok_[f]:SetColorAndOpacity(tk[f].ColorAndOpacity)
-                    local sc = icon_scale or (entry.kind == "Dungeon" and CONFIG.PAD_ICON_SCALE_DUNGEON) or CONFIG.PAD_ICON_SCALE
+                    local sc = icon_scale or CONFIG.PAD_ICON_SCALE
                     ok_[f]:SetRenderScale({ X = sc, Y = sc })
-                    ok_[f]:SetRenderTranslation({ X = 0, Y = (entry.kind == "Dungeon") and CONFIG.PAD_ICON_OFFSET_Y_DUNGEON or CONFIG.PAD_ICON_OFFSET_Y })   -- the sprite's art sits high
+                    ok_[f]:SetRenderTranslation({ X = 0, Y = CONFIG.PAD_ICON_OFFSET_Y })   -- the sprite's art sits high
                     if f == "MainPad_Horizon" then
                         local z = ok_[f].Brush.ImageSize
                         log(string.format("L3 icon: size %.0fx%.0f, scale %.2f", z.X, z.Y, sc))
