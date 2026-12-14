@@ -1,0 +1,75 @@
+# Development notes
+
+What the game does underneath, and what was learned building Auto Clear. The game is Unreal Engine 5.3.2
+(`DSClient-Win64-Shipping.exe`), modded with UE4SS 4.0 Lua.
+
+## The game
+
+- **Server in the client.** The Steam build runs its game server in process (`FDsClientServerEmulator`). Dungeon
+  results, drops and inventory are native C++ that is not exposed to UE4SS: `GC2WS_*` / `WS2GC_*` protobuf messages,
+  e.g. `GC2WS_SOLO_DUNGEON_COMPLETE_REQ`. The save is an encrypted `.db`.
+- **Rewards cannot be faked from Lua.** The result popup only displays what the server sent. Granting rewards
+  without a run needs a C++ mod that builds the server's request itself (see "Skipping the run" below).
+- **Names.** Hunts are `Suppresion` internally (`DPanelDungeonSuppresion`, `DLayerDungeonSuppresionLobby`), Raids
+  are `DPanelDungeonRaid`. Both derive from `DPanelBossBase` (`OnReleasedSinglePlayButton`,
+  `OnReleasedMultiPlayButton`, `LayerLobby` with `TextTitle`, `TextDifficult`, `ButtonLeft` = Multiplayer,
+  `ButtonRight` = Solo). Dungeons use `DPanelDungeon` (list, difficulties, `DButton_Start`); gold/EXP dungeons use
+  `DPanelDungeonAbility` (`BtnStart`).
+- **Stats are protected.** HP and stats are `FDsSecureInt` / `FDsSecureFloat` (encrypted, cheat-detected): do not
+  write them.
+
+## Winning a run
+
+- `Default__DETUtil:ETMonsterKillInServer(pc, GroupID, { TagName = FName("Monster.HPKill") })` defeats the monsters
+  of a spawn group the way a real kill does. `GroupID` is `monster.SpawnableActorComponent.ExtraInfo.GroupID` on a
+  `DsMonsterCharacter`.
+- `Monster.DestroyKill` removes the boss **without** a win and soft-locks the run. An empty tag does nothing.
+  `DsCheatManager:KillAllMonsters` and `ServerCheat("...")` do nothing.
+- The win: the Hunt's `<Map>_Boss_trigger_LV<n>_C:OnSuccess_*` fires, then
+  `DPopupDungeonResult_C:Fx_UI_Result_Victory01_Event` (twice). The mod counts either, once.
+- Retry: `DPopupDungeonResult:OnReleasedRetryButton` (also `DLayerPanelIngameDungeonRetry`). A retried run goes
+  through `OnReleasedSinglePlayButton` again.
+
+## The UI
+
+- **Button.** A second `DUWG_ButtonCommon_C` (`UDButtonCommon`) made with `WidgetBlueprintLibrary:Create`, wrapped in
+  a `SizeBox` and inserted above Solo Mode in its `VerticalBox` (Solo's own parent is a `SizeBox`, which takes one
+  child). The label is `OnlyText`. Clicks arrive through `DButtonCommon:OnButtonReleased`.
+- **The screen survives being hidden** (e.g. while picking a team): reuse a button already in the layout instead of
+  adding another.
+- **Controller.** Buttons have a `ButtonActionInputType` (`EActionInputType`: 102 Solo/A, 105 Multiplayer/X,
+  106 reward list/Y). R3 is used by the Hunt screen too. Stick clicks have no UI action, so the mod polls
+  `PlayerController:IsInputKeyDown("Gamepad_LeftThumbstick")` while the screen is open.
+- **Key icon.** The game only manages `DUWGKey` for buttons with a UI action. The mod mirrors Solo's icon state
+  (switcher page 2 = controller) and sets `MainPad_*` to `Icon_Pad_L_Push_Sprite` at 0.8 scale.
+- **Dialog.** `Default__DCustomUtil:OpenNoticeString(text, 48)` opens the game's generic confirm popup
+  (`DENM_PopupPanelType` 48 = `PublicMultiPurpose`, widget `DPublicPopup_DefVertical_C`) through its popup system,
+  so mouse and controller work. It ignores the text and shows a Korean placeholder: fill `TitleText`,
+  `DescriptionText` and the button labels in the same frame, and check again for half a second.
+  `OnReleasedOkButton` / `OnReleasedCancelButton` / `OnReleasedCloseButton` report the choice. Type 52
+  (`NoticeTransparent`) is the toast used for notices.
+
+## Crashes to avoid
+
+Touching a widget the game is destroying crashes the game, and `pcall` cannot catch it (an access violation inside
+UE4SS). It happened twice:
+
+- **Map loads.** Widgets cached from the Hunt screen were read every 50 ms while the dungeon loaded. Now every UI
+  reference is dropped in `RegisterLoadMapPreHook`, and nothing touches the UI until the map is loaded.
+- **Closing popups.** Searching for popups with `FindAllOf` every 10 ms found one being torn down. Now the mod only
+  touches the one dialog it opened, a few times, and ignores the button while a dialog is still on screen.
+
+Rule of thumb: hold widget references only while their screen is confirmed open, and never poll `FindAllOf` fast.
+
+## Skipping the run (planned)
+
+A C++ UE4SS mod would find the server emulator's dungeon-complete handling by signature and send the same request a
+finished run sends, without loading the dungeon. Faster for players, but tied to the game's binary: expect it to
+break with game updates. The Lua method stays the default.
+
+## Research tools
+
+- `AutoClearProbe`: hooks dungeon, reward and UI functions and logs them to `UE4SS.log`. Console `acp ...`;
+  F9 kills the boss with `Monster.HPKill`. Enable it by renaming `disabled.txt` to `enabled.txt`.
+- Header dump: Ctrl+H in game (Keybinds mod) writes `ue4ss\CXXHeaderDump`.
+- Pak listing: `tools\paktool.ps1 list` in the English VO project lists the game's assets.
