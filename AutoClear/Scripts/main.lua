@@ -254,8 +254,6 @@ local function identify(r, tries)
         return
     end
     r.boss = boss
-    -- once per run, with the boss in: its win trigger is loaded by now. (A full object scan: never repeat it every
-    -- second, that stutters the game and can hit objects being unloaded.)
     pcall(hook_dungeon_functions)
     log(string.format("run: %s, boss %s (uid %s), %s", tostring(r.key), boss.name, tostring(boss.uid),
         r.armed and "Auto Clear" or "played by hand"))
@@ -298,15 +296,19 @@ local function hook(path, fn)
     return ok
 end
 
+-- The win: the result screen's victory effect, one fixed name for every Hunt and Raid. (Each boss's own win trigger
+-- fires too, but finding those meant scanning every object in the game, which froze it for a moment.) A Blueprint
+-- function can only be hooked once its class is loaded, so this is retried each run until it takes.
+local VICTORY = "/Game/UI/Popup/DPopupDungeonResult.DPopupDungeonResult_C:Fx_UI_Result_Victory01_Event"
 hook_dungeon_functions = function()
-    hook("/Game/UI/Popup/DPopupDungeonResult.DPopupDungeonResult_C:Fx_UI_Result_Victory01_Event", function() on_victory() end)
-    -- the boss trigger succeeding is the win too (whichever comes first counts, once)
-    ForEachUObject(function(obj)
-        local ok, full = pcall(function() return obj:GetFullName() end)
-        if not ok or not full or string.sub(full, 1, 9) ~= "Function " then return end
-        if not string.find(full, "_Boss_trigger_", 1, true) or not string.find(full, ":OnSuccess", 1, true) then return end
-        hook(string.sub(full, 10), function() on_victory() end)
+    if hooked[VICTORY] then return end
+    -- load the result screen's class (cheap, once) so its victory event exists before the first win
+    pcall(function()
+        if not valid(StaticFindObject("/Game/UI/Popup/DPopupDungeonResult.DPopupDungeonResult_C")) then
+            LoadAsset("/Game/UI/Popup/DPopupDungeonResult.DPopupDungeonResult_C")
+        end
     end)
+    if hook(VICTORY, function() on_victory() end) then log("victory hook ready") end
 end
 
 local function panel_kind(panel)
@@ -958,3 +960,4 @@ end)
 load_data()
 log(string.format("loaded: %d wins unlock Auto Clear, %d auto-clears an hour; F6 stops, F7 status",
     CONFIG.CLEARS_TO_UNLOCK, CONFIG.MAX_AUTO_PER_HOUR))
+ExecuteInGameThread(function() pcall(hook_dungeon_functions) end)

@@ -26,7 +26,10 @@ What the game does underneath, and what was learned building Auto Clear. The gam
 - `Monster.DestroyKill` removes the boss **without** a win and soft-locks the run. An empty tag does nothing.
   `DsCheatManager:KillAllMonsters` and `ServerCheat("...")` do nothing.
 - The win: the Hunt's `<Map>_Boss_trigger_LV<n>_C:OnSuccess_*` fires, then
-  `DPopupDungeonResult_C:Fx_UI_Result_Victory01_Event` (twice). The mod counts either, once.
+  `DPopupDungeonResult_C:Fx_UI_Result_Victory01_Event` (twice). The mod hooks only the second: it has one fixed name
+  (the triggers' names are generated per boss and could only be found by scanning every object, which froze the game
+  for a moment at the start of each run). It loads the result screen's class first, so the hook exists before the
+  first win.
 - Retry: `DPopupDungeonResult:OnReleasedRetryButton` (also `DLayerPanelIngameDungeonRetry`). A retried run goes
   through `OnReleasedSinglePlayButton` again.
 
@@ -59,7 +62,11 @@ UE4SS). It happened twice:
 - **Closing popups.** Searching for popups with `FindAllOf` every 10 ms found one being torn down. Now the mod only
   touches the one dialog it opened, a few times, and ignores the button while a dialog is still on screen.
 
-Rule of thumb: hold widget references only while their screen is confirmed open, and never poll `FindAllOf` fast.
+- **Object scans in dungeons.** Scanning every object (`ForEachUObject`) once a second while waiting for a boss
+  stuttered the game and crashed it in a dungeon. The mod no longer scans at all during play.
+
+Rule of thumb: hold widget references only while their screen is confirmed open, never poll `FindAllOf` fast, and
+never scan every object during play.
 
 ## Skipping the run (planned)
 
