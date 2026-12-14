@@ -12,9 +12,11 @@
 -- Everything goes to UE4SS.log.
 
 local MATCH = { "Dungeon", "Raid", "Suppres", "Boss", "Reward", "Result", "Crack", "Trial", "Cheat", "Clear",
-                "Matching", "WaitRoom", "Party", "Repeat",
-                -- round 5: how dungeon rooms open their doors and lead to the boss
-                "Door", "Gate", "Room", "Stage", "Wave", "Phase", "Sector", "Trigger", "Spawner", "Mission" }
+                "Matching", "WaitRoom", "Party", "Repeat" }
+-- round 5: how dungeon rooms open their doors and lead to the boss. These words are everywhere in the game (about
+-- 9,600 quest-trigger functions match "Trigger"; hooking them all crashed loading a save), so they only count for
+-- assets under a dungeon folder.
+local DUNGEON_MATCH = { "Door", "Gate", "Room", "Stage", "Wave", "Phase", "Sector", "Trigger", "Spawner" }
 local SKIP_FN = { "Tick", "Paint", "Anim", "Hover", "Unhover", "PreConstruct", "Construct", "Destruct", "OnMouse",
                   "GetDesired", "OnFocus", "NativeOnFocus", "BndEvt", "OnPaint", "ExecuteUbergraph" }
 local SKIP_CLASS = { "Niagara", "Anim", "Material", "Sound", "Slate", "MovieScene", "Chaos", "PCG", "Landscape", "WorldCrack" }
@@ -91,7 +93,9 @@ local function scan(ar)
         local cls, fn = string.match(path, "^[^%.]+%.([^:]+):(.+)$")
         if not cls then return end
         if not (string.find(path, "/Script/DS", 1, true) or string.find(path, "/Game/", 1, true)) then return end
-        if not has_any(cls, MATCH) or has_any(cls, SKIP_CLASS) or has_any(fn, SKIP_FN) then return end
+        local in_dungeon = string.find(path, "/Dungeon", 1, true) ~= nil and string.find(path, "/QuestTrigger/", 1, true) == nil
+        if not (has_any(cls, MATCH) or (in_dungeon and has_any(cls, DUNGEON_MATCH))) then return end
+        if has_any(cls, SKIP_CLASS) or has_any(fn, SKIP_FN) or string.find(fn, "OnUpdate", 1, true) then return end
         hooked[path] = true
         local hok, err = pcall(function() RegisterHook(path, on_call(path)) end)
         if hok then added = added + 1; nhooked = nhooked + 1
