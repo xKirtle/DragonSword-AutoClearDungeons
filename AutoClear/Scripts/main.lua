@@ -157,14 +157,24 @@ local function dungeon_key(panel)
     pcall(function() title, diff = text_of(panel.TextTitle), text_of(panel.TextDifficult) end)   -- gold / EXP screen
     if not title or title == "" then
         local lib = StaticFindObject("/Script/UMG.Default__UserObjectListEntryLibrary")
+        local item = nil
+        pcall(function() item = panel.DungeonList:BP_GetSelectedItem() end)
         pcall(function()
-            panel.DungeonList:GetDisplayedEntryWidgets():ForEach(function(_, w)
-                local e = w:get()
-                local sel = false
-                pcall(function() sel = lib:IsListItemSelected(e) end)
-                if sel then title = text_of(e.DungeonTitle) end
-            end)
+            local w = panel.DungeonList:GetEntryWidgetFromItem(item)
+            if valid(w) then title = text_of(w.DungeonTitle) end
         end)
+        if not title or title == "" then
+            pcall(function()
+                local iname = valid(item) and item:GetFullName() or nil
+                panel.DungeonList:GetDisplayedEntryWidgets():ForEach(function(_, w)
+                    local e = w:get()
+                    local sel = false
+                    pcall(function() sel = lib:IsListItemSelected(e) end)
+                    if not sel and iname then pcall(function() sel = lib:GetListItemObject(e):GetFullName() == iname end) end
+                    if sel then title = text_of(e.DungeonTitle) end
+                end)
+            end)
+        end
         pcall(function()
             local texts = {}
             panel.listCanvasBoxDiffText:ForEach(function(i, t) texts[i] = t:get() end)
@@ -178,6 +188,40 @@ local function dungeon_key(panel)
     if not title or title == "" then return nil end
     local clean = function(s) return (s or "?"):gsub("[\t\r\n]", " "):gsub("^%s+", ""):gsub("%s+$", "") end
     return "Dungeon | " .. clean(title) .. " | " .. clean(diff)
+end
+
+-- What the dungeon screen offers, to find where it keeps the selected dungeon (logged when the key cannot be read).
+local function dungeon_debug(panel, say)
+    say = say or log
+    local lib = StaticFindObject("/Script/UMG.Default__UserObjectListEntryLibrary")
+    say("dungeon screen: " .. tostring(panel:GetFullName()))
+    pcall(function() say("   description: " .. tostring(text_of(panel.DungeonDesc))) end)
+    local item = nil
+    local ok, err = pcall(function() item = panel.DungeonList:BP_GetSelectedItem() end)
+    say("   selected item: " .. (ok and (valid(item) and item:GetFullName() or "none") or ("error " .. tostring(err))))
+    ok, err = pcall(function() say("   entry for it: " .. tostring(panel.DungeonList:GetEntryWidgetFromItem(item):GetFullName())) end)
+    if not ok then say("   entry for it: error " .. tostring(err)) end
+    ok, err = pcall(function()
+        local n = 0
+        panel.DungeonList:GetDisplayedEntryWidgets():ForEach(function(i, w)
+            local e = w:get(); n = n + 1
+            local sel, obj = "?", "?"
+            pcall(function() sel = tostring(lib:IsListItemSelected(e)) end)
+            pcall(function() obj = lib:GetListItemObject(e):GetFullName() end)
+            say(string.format("   entry %d: %s '%s' selected %s item %s", i, e:GetFName():ToString(), tostring(text_of(e.DungeonTitle)), sel, obj))
+        end)
+        say("   " .. n .. " entries shown")
+    end)
+    if not ok then say("   entries: error " .. tostring(err)) end
+    ok, err = pcall(function()
+        panel.listCanvasBoxDiffText:ForEach(function(i, t) say(string.format("   difficulty %d: '%s'", i, tostring(text_of(t:get())))) end)
+        panel.listCanvasBoxDifficult:ForEach(function(i, tab)
+            local c = "?"
+            pcall(function() c = tostring(tab:get().DifficultTab:IsChecked()) end)
+            say(string.format("   difficulty tab %d checked %s", i, c))
+        end)
+    end)
+    if not ok then say("   difficulties: error " .. tostring(err)) end
 end
 
 local function status_text(key)
@@ -762,7 +806,11 @@ local function ensure_button(panel, screen)
         if not ok then return log("could not place the button: " .. tostring(where)) end
         log("button added to " .. kind .. " screen (" .. tostring(where) .. ")")
         log_key_icon(ref)
-        if kind == "Dungeon" then log("dungeon screen shows: " .. tostring(screen.key(panel))) end
+        if kind == "Dungeon" then
+            local k = screen.key(panel)
+            log("dungeon screen shows: " .. tostring(k))
+            if not k then pcall(dungeon_debug, panel) end
+        end
         entry = { widget = w, panel = panel, kind = kind, ref = ref, screen = screen }
         buttons[lname] = entry
     end
@@ -890,6 +938,16 @@ local function open_dialog(entry, key)
     end
 end
 
+-- A plain message in the same dialog (OK closes it), for feedback the small notice would not show on every screen.
+local function open_message(text)
+    if #find_dialog_popups() > 0 then return end
+    local ok = pcall(function() StaticFindObject("/Script/DS.Default__DCustomUtil"):OpenNoticeString(text, CONFIG.DIALOG_POPUP) end)
+    local p = ok and find_dialog_popups()[1] or nil
+    if not p then return notice(text) end
+    fill_popup(p, text, "OK")
+    pcall(function() p.Button_Cancel:SetVisibility(1) end)
+end
+
 local function dialog_tick()
     local d = dialog
     if not d then return end
@@ -930,7 +988,12 @@ local function on_button(entry, source)
     log("Auto Clear pressed (" .. (source or "mouse") .. ")")
     if dialog then return end
     local key = entry.screen.key(entry.panel)
-    if not key then return notice("AutoClear: pick a " .. (entry.kind == "Dungeon" and "dungeon" or "boss") .. " first.") end
+    if not key then
+        if entry.kind == "Dungeon" then pcall(dungeon_debug, entry.panel) end
+        local what = entry.kind == "Dungeon" and "dungeon" or "boss"
+        log("could not read which " .. what .. " is selected")
+        return open_message("Auto Clear could not read which " .. what .. " is selected.\n\nSelect one in the list and try again.")
+    end
     local n = data.clears[key] or 0
     if CONFIG.USE_DIALOG then return open_dialog(entry, key) end
     if n < CONFIG.CLEARS_TO_UNLOCK then
