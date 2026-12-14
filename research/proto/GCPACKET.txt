@@ -1,0 +1,959 @@
+// GCPACKET.proto (27156 bytes) package GCPACKET
+enum GC2WS_PACKET_TYPE {GC2WS_PROTO3_MIN=0, GC2WS_MIN=1001, PING_REQ=1002, PACKET_VERSION_REQ=1003, HEARTBEAT_REQ=1004, LOGIN_REQ=1005, START_GAME_REQ=1006, LOGOUT_REQ=1007, SEND_SYS_CMD_REQ=1008, SEND_MSG_NTY=1009, EDIT_MSG_MACRO_REQ=1010, EDIT_MSG_FAVORITE_REQ=1011, DELETE_MSG_FAVORITE_REQ=1012, EDIT_MSG_MOTION_STRING_REQ=1013, DELETE_MSG_MOTION_STRING_REQ=1014, CHANNEL_LIST_REQ=1015, LOGIN_TELEPORT_REQ=1016, TELEPORT_REQ=1017, SHIFT_REGION_NTY=1018, DUNGEON_TELEPORT_REQ=1019, BEGIN_ACTION_NTY=1020, PAUSE_ACTION_NTY=1021, RESUME_ACTION_NTY=1022, DO_ACTION_NTY=1023, ACCEPT_QUEST_REQ=1024, BEGIN_COMBAT_NTY=1025, END_COMBAT_NTY=1026, GIVE_UP_QUEST_REQ=1027, CHECK_COMPLETED_QUEST_REQ=1028, ACCEPT_REQUEST_REQ=1029, RESET_RANDOM_REQUEST_COMPLETE_CNT_REQ=1030, RESET_ACCEPTABLE_RANDOM_REQUEST_LIST_REQ=1031, TALK_TO_NPC_NTY=1032, TALK_TO_NPC_WITH_ITEM_NTY=1033, ARRIVE_AT_POS_NTY=1034, OVERLAP_NTY=1035, INTERACT_NTY=1036, VIEW_POINT_REQ=1037, RETURN_STEP_REQ=1038, EVENT_TRIGGER_REQ=1039, QUEST_RECORD_REWARD_REQ=1040, GIVE_REPUTATION_REWARD_REQ=1041, OVERWRITE_PLAYER_STATUS_NTY=1042, PLAYER_BEGIN_COMBO_NTY=1043, PLAYER_APPLY_COMBO_NTY=1044, PLAYER_END_COMBO_NTY=1045, MONSTER_APPLY_COMBO_NTY=1046, ENV_PROP_DAMAGE_NTY=1047, PLAYER_BEGIN_ACTION_BUFF_NTY=1048, MONSTER_BEGIN_ACTION_BUFF_NTY=1049, TICK_ACTION_BUFF_NTY=1050, END_ACTION_BUFF_NTY=1051, BEGIN_LEVEL_BUFF_NTY=1052, ATTACK_INTERVAL_LEVEL_BUFF_NTY=1053, TICK_LEVEL_BUFF_NTY=1054, END_LEVEL_BUFF_NTY=1055, BEGIN_PLAYER_HOLDING_ACTION_NTY=1056, END_PLAYER_HOLDING_ACTION_NTY=1057, AIR_MES_LANDING_EVENT_NTY=1058, FALL_DAMAGE_NTY=1059, CHANGE_TO_OFF_FIELD_STATE_NTY=1060, PLAYER_SUMMON_LINK_MONSTER_NTY=1061, PLAYER_DESUMMON_LINK_MONSTER_NTY=1062, MONSTER_SUMMON_LINK_MONSTER_NTY=1063, MONSTER_DESUMMON_LINK_MONSTER_NTY=1064, BEGIN_CONTENTS_BUFF_NTY=1065, TICK_CONTENTS_BUFF_NTY=1066, END_CONTENTS_BUFF_NTY=1067, BEGIN_ACCOUNT_BUFF_NTY=1068, END_ACCOUNT_BUFF_NTY=1069, AUTO_ADD_BUBBLE_NTY=1070, EQUIP_ITEM_REQ=1071, UNEQUIP_ITEM_REQ=1072, EQUIP_ITEM_LIST_REQ=1073, UNEQUIP_ALL_ITEM_REQ=1074, ASCEND_REQ=1075, TRANSCEND_REQ=1076, SNAPSHOT_INTERVAL_REQ=1077, TEAM_INFO_REQ=1078, SELECT_TEAM_PAGE_REQ=1079, EQUIP_TEAM_PAGE_SLOT_CHARACTER_REQ=1080, UNEQUIP_TEAM_PAGE_SLOT_CHARACTER_REQ=1081, SWAP_TEAM_PAGE_SLOT_REQ=1082, CHANGE_CHARACTER_REQ=1083, RANDOM_STATE_LIST_REQ=1084, VERIFY_RANDOM_VALUE_REQ=1085, READ_ADV_GRADE_REWARD_STEP_REQ=1086, READ_ADV_LEVEL_REWARD_STEP_RANGE_REQ=1087, GIVE_ADV_LEVEL_REWARD_REQ=1088, PICK_UP_ITEM_REQ=1089, REGISTER_QUICK_SLOT_REQ=1090, SUMMON_REQ=1091, SUMMON_10_REQ=1092, CHANGE_TO_SCENARIO_TEAM_REQ=1093, CHANGE_TO_ORIGIN_TEAM_REQ=1094, SOLDIER_GRADE_REWARD_REQ=1095, SOLDIER_GRADE_MISSION_REWARD_REQ=1096, ADVENTURE_BOOK_REWARD_REQ=1097, MAP_MEMO_INSERT_REQ=1098, MAP_MEMO_UPDATE_REQ=1099, MAP_MEMO_DELETE_REQ=1100, WAY_POINT_REGIST_REQ=1101, TELEPORT_TO_WAY_POINT_REQ=1102, TELEPORT_TO_DUNGEON_GATE_REQ=1103, TELEPORT_ENTER_EXPERIENCE_REQ=1104, TELEPORT_LEAVE_EXPERIENCE_REQ=1105, UNEXPECTED_MISSION_START_REQ=1106, UNEXPECTED_MISSION_OUT_OF_RANGE_REQ=1107, WORLD_CRACK_COMPLETE_REQ=1108, UPDATE_ADV_DIFFICULTY_REQ=1109, OPEN_PROP_CONTENTS_REWARD_REQ=1110, DUNGEON_TOUCH_ACTIVE_REQ=1111, MATCHING_START_REQ=1112, MATCHING_CANCEL_NTY=1113, MATCHING_WAITROOM_COMMAND_REQ=1114, DUNGEON_LOADING_DONE_REQ=1115, DUNGEON_GAME_END_REQ=1116, DUNGEON_LEAVE_REQ=1117, SKILL_GROWTH_LEVEL_UP_REQ=1118, ITEM_LOCK_REQ=1119, CHARACTER_ADD_EXP_REQ=1120, EQUIPMENT_ADD_EXP_REQ=1121, EQUIPMENT_DISASSEMBLY_REQ=1122, EQUIPMENT_OPTION_REROLL_REQ=1123, KARMA_ADD_EXP_REQ=1124, KARMA_DISASSEMBLY_REQ=1125, KARMA_ASCEND_REQ=1126, KARMA_TRANSCEND_REQ=1127, TUTORIAL_COMPLITE_REQ=1128, COOKING_REQ=1129, USE_COOK_ITEM_REQ=1130, USE_COOK_INGREDIENT_ITEM_REQ=1131, MISSION_START_REQ=1132, MISSION_FAILED_REQ=1133, CHARGE_PLAY_POINT_BY_ITEM_REQ=1134, SET_USER_PROFILE_REQ=1135, OPEN_GEM_SOCKET_REQ=1136, EQUIP_GEM_REQ=1137, GEM_COMPOSE_REQ=1138, FIELD_STATUE_PICKUP_REQ=1139, FIELD_STATUE_DROP_REQ=1140, FIELD_STATUE_USE_REQ=1141, QUEST_TRACKING_REQ=1142, BEGIN_MAP_BORDER_LINE_NTY=1143, END_MAP_BORDER_LINE_NTY=1144, SOLO_DUNGEON_COMPLETE_REQ=1145, SOLO_DUNGEON_FAILED_REQ=1146, SOLO_DUNGEON_LEAVE_REQ=1147, SOLO_DUNGEON_RETRY_REQ=1148, DEDICATED_CONNECTION_BROKEN_NTY=1149, RECONNECT_DEDICATED_REQ=1150, MISSION_HIT_PLAYER_NTY=1151, CHARACTER_HP_SYNC_NTY=1152, MAIL_STATE_UPDATE_REQ=1153, NPCSHOP_BUY_CNT_REQ=1154, NPCSHOP_BUY_REQ=1155, DELETE_ITEM_REQ=1156, ENTER_NEW_SECTION_REQ=1157, SECTION_ACTOR_SPAWN_REQ=1158, SECTION_ACTOR_DELETED_REQ=1159, MATCHING_CANCEL_REQ=1160, MATCHING_WAITROOM_LEAVE_NTY=1161, UPDATE_WAITROOM_READY_REQ=1162, MATCH_REQUEST_WAITROOM_REQ=1163, UPDATE_TEAM_PAGE_REQ=1164, RECONNECT_DEDICATED_FAIL_NTY=1165, ENTER_CHANNEL_REQ=1166, MULTI_DUNGEON_ABNORMAL_LEAVE_NTY=1167, EVENT_COUNTER_REQ=1168, GET_CLIENT_BINARY_DATA_REQ=1169, SET_CLIENT_BINARY_DATA_REQ=1170, CLIENT_LOG_NTY=1171, CRAFT_EQUIPMENT_REQ=1172, CRAFT_MATERIAL_REQ=1173, DYNAMIC_QUEST_GROUP_DATA_REQ=1174, DYNAMIC_QUEST_ACCEPT_REQ=1175, APPROACH_TO_NPC_NTY=1176, BEGINOVERLAP_MONSTER_NTY=1177, WAITROOM_UPDATE_STATE_REQ=1178, NPC_OUT_OF_RANGE_NTY=1179, ITEM_BOX_OPEN_REQ=1180, REGISTER_TREASURE_BOX_MAP_REQ=1181, UNREGISTER_TREASURE_BOX_MAP_REQ=1182, SET_NICKNAME_REQ=1183, MISSION_REWARD_REQ=1184, MERCENARY_DAILY_POINT_REWARD_REQ=1185, MERCENARY_TRAINEE_GROUP_REWARD_REQ=1186, LOGIN_WITH_AUTH_TOKEN_REQ=1187, DEV_LOGIN_REQ=1188, DELETE_COOK_ITEM_REQ=1189, LEAVE_SECTION_REQ=1190, REMINISCENCE_REWARD_REQ=1191, EPISODE_ACCEPT_REQ=1192, EPISODE_REWARD_REQ=1193, MERCENARY_DAILY_MISSION_REWARD_REQ=1194, MERCENARY_TRAINEE_MISSION_REWARD_REQ=1195, SEND_MSG_REQ=1196, WITHDRAW_MOCAA_REQ=1197, RECONNECT_REQ=1198, RECON_TOKEN_RES=1199, BM_SHOP_PURCHASE_REQ=1200, CASH_EXCHANGE_REQ=1201, PASS_LV_PURCHASE_REQ=1202, PASS_REWARD_REQ=1203, INGAME_EVENT_REWARD_REQ=1204, SHOP_EVENT_BUY_REQ=1205, ACQUIRE_VEHICLE_REQ=1206, GET_TRIAL_TOWER_INFO_REQ=1207, TRIAL_TOWER_START_REQ=1208, TRIAL_TOWER_STAR_REWARD_REQ=1209, TRIAL_TOWER_ENTER_REQ=1210, TRIAL_TOWER_COMPLETE_REQ=1211, TRIAL_TOWER_LEAVE_REQ=1212, TRIAL_TOWER_RETRY_REQ=1213, CRACK_DUNGEON_INTERACT_REQ=1214, CRACK_DUNGEON_ENTER_REQ=1215, CRACK_DUNGEON_ENTER_NEXT_ROUND_REQ=1216, CRACK_DUNGEON_COMPLETE_REQ=1217, CRACK_DUNGEON_EXIT_REQ=1218, CRACK_DUNGEON_RETRY_REQ=1219, COOKING_FROM_COOKBOOK_REQ=1220, STORAGE_BM_STATE_UPDATE_REQ=1221, BM_SHOP_CHECK_UNCONSUMED_REQ=1222, COUPON_CHECK_UNCONSUMED_REQ=1223, ENTER_WAITROOM_BY_INVITE_CODE_REQ=1224, MISSION_TRIGGER_NTY=1225, SERVER_TIME_NOW_REQ=1226, PROTECTED_HEARTBEAT_REQ=1227, WEB_EVENT_REWARD_REQ=1228, WAITROOM_KICK_USER_REQ=1229, TITLE_CHANGE_REQ=1230, ACHIEVEMENT_CATEGORY_REWARD_REQ=1231, ACHIEVEMENT_GROUP_REWARD_REQ=1232, ACHIEVEMENT_CHALLENGE_REQ=1233, WORLD_COMPLETE_GROUP_REWARD_REQ=1234, UNLOCKED_TREASURE_BOX_REQ=1235, TALK_TO_BOOK_NTY=1236, QUICK_MATCH_REQ=1237, QUICK_MATCH_CANCEL_REQ=1238, DRESSED_COSTUME_REQ=1239, UNDRESSED_COSTUME_REQ=1240, TELEPORT_COMPLETED_REQ=1241, GC2WS_MAX=1242}
+message GC2WS_PING_REQ {
+  message PingInfoMapEntry {
+    int32 key = 1;
+    PACKET_STRUCT.PINGPONG_INFO value = 2;
+  }
+  int32 ping_int = 1;
+  float ping_float = 2;
+  string ping_string = 3;
+  PACKET_STRUCT.PINGPONG_INFO ping_info = 4;
+  repeated PACKET_STRUCT.PINGPONG_INFO ping_info_list = 5;
+  repeated GCPACKET.GC2WS_PING_REQ.PingInfoMapEntry ping_info_map = 6;
+}
+message GC2WS_PACKET_VERSION_REQ {
+  uint64 gc2ws_version = 1;
+  uint64 ws2gc_version = 2;
+}
+message GC2WS_HEARTBEAT_REQ {
+  int64 client_time = 1;
+}
+message GC2WS_LOGIN_REQ {
+  string user_id = 1;
+  uint32 account_type = 2;
+}
+message GC2WS_START_GAME_REQ {
+}
+message GC2WS_LOGOUT_REQ {
+}
+message GC2WS_SEND_SYS_CMD_REQ {
+  string cmd = 1;
+}
+message GC2WS_SEND_MSG_NTY {
+  uint32 msg_type = 1;
+  PACKET_STRUCT.MESSAGE_INFO msg_data = 2;
+}
+message GC2WS_EDIT_MSG_MACRO_REQ {
+  uint32 macro_no = 1;
+  string msg = 2;
+}
+message GC2WS_EDIT_MSG_FAVORITE_REQ {
+  PACKET_STRUCT.MESSAGE_INFO msg_data = 1;
+}
+message GC2WS_DELETE_MSG_FAVORITE_REQ {
+  PACKET_STRUCT.MESSAGE_INFO msg_data = 1;
+}
+message GC2WS_EDIT_MSG_MOTION_STRING_REQ {
+  PACKET_STRUCT.MESSAGE_INFO msg_data = 1;
+}
+message GC2WS_DELETE_MSG_MOTION_STRING_REQ {
+  PACKET_STRUCT.MESSAGE_INFO msg_data = 1;
+}
+message GC2WS_CHANNEL_LIST_REQ {
+  uint32 language_code = 1;
+  uint32 world_id = 2;
+}
+message GC2WS_LOGIN_TELEPORT_REQ {
+}
+message GC2WS_TELEPORT_REQ {
+  uint32 region_cid = 1;
+  uint64 actor_uid = 2;
+}
+message GC2WS_SHIFT_REGION_NTY {
+  uint32 region_cid = 1;
+}
+message GC2WS_DUNGEON_TELEPORT_REQ {
+  uint32 region_cid = 1;
+  uint64 actor_uid = 2;
+}
+message GC2WS_BEGIN_ACTION_NTY {
+  PACKET_STRUCT.ACTION_STATE_INFO action_state_data = 1;
+  PACKET_STRUCT.STAMINA_TOTAL_INFO stamina_total_data = 2;
+}
+message GC2WS_PAUSE_ACTION_NTY {
+  PACKET_STRUCT.ACTION_STATE_INFO action_state_data = 1;
+  PACKET_STRUCT.STAMINA_TOTAL_INFO stamina_total_data = 2;
+}
+message GC2WS_RESUME_ACTION_NTY {
+  PACKET_STRUCT.ACTION_STATE_INFO action_state_data = 1;
+  PACKET_STRUCT.STAMINA_TOTAL_INFO stamina_total_data = 2;
+}
+message GC2WS_DO_ACTION_NTY {
+  PACKET_STRUCT.ACTION_STATE_INFO action_state_data = 1;
+}
+message GC2WS_ACCEPT_QUEST_REQ {
+  uint32 quest_cid = 1;
+  uint32 dlg_cid = 2;
+}
+message GC2WS_BEGIN_COMBAT_NTY {
+  PACKET_STRUCT.STAMINA_TOTAL_INFO stamina_total_data = 1;
+}
+message GC2WS_END_COMBAT_NTY {
+  PACKET_STRUCT.STAMINA_TOTAL_INFO stamina_total_data = 1;
+}
+message GC2WS_GIVE_UP_QUEST_REQ {
+  uint32 quest_cid = 1;
+}
+message GC2WS_CHECK_COMPLETED_QUEST_REQ {
+  uint32 quest_cid = 1;
+}
+message GC2WS_ACCEPT_REQUEST_REQ {
+  uint32 npc_id = 1;
+  uint32 button_num = 2;
+  uint32 quest_cid = 3;
+}
+message GC2WS_RESET_RANDOM_REQUEST_COMPLETE_CNT_REQ {
+  bool is_free = 1;
+}
+message GC2WS_RESET_ACCEPTABLE_RANDOM_REQUEST_LIST_REQ {
+  uint32 request_reset_type = 1;
+}
+message GC2WS_TALK_TO_NPC_NTY {
+  uint64 packet_seq = 1;
+  uint32 npc_cid = 2;
+  uint32 dlg_cid = 3;
+}
+message GC2WS_TALK_TO_NPC_WITH_ITEM_NTY {
+  uint32 npc_cid = 1;
+  uint32 dlg_cid = 2;
+  uint32 item_cid = 3;
+}
+message GC2WS_ARRIVE_AT_POS_NTY {
+  PACKET_STRUCT.VECTOR pos = 1;
+}
+message GC2WS_OVERLAP_NTY {
+  uint64 packet_seq = 1;
+  uint32 step_type = 2;
+  uint64 prop_id = 3;
+  uint64 actor_uid = 4;
+}
+message GC2WS_INTERACT_NTY {
+  uint32 dlg_cid = 1;
+  uint64 actor_uid = 2;
+}
+message GC2WS_VIEW_POINT_REQ {
+  uint64 actor_uid = 1;
+}
+message GC2WS_RETURN_STEP_REQ {
+  uint32 quest_cid = 1;
+}
+message GC2WS_EVENT_TRIGGER_REQ {
+  uint64 packet_seq = 1;
+  uint32 contents_type = 2;
+  uint32 contents_id = 3;
+  uint32 step_id = 4;
+  bool is_set = 5;
+  int32 step_cnt = 6;
+}
+message GC2WS_QUEST_RECORD_REWARD_REQ {
+  uint32 card_group = 1;
+  uint32 card_id = 2;
+}
+message GC2WS_GIVE_REPUTATION_REWARD_REQ {
+  uint32 influence_id = 1;
+  uint32 pay_level = 2;
+}
+message GC2WS_OVERWRITE_PLAYER_STATUS_NTY {
+  message BuffStatOptionMapEntry {
+    uint32 key = 1;
+    float value = 2;
+  }
+  message FinalStatMapEntry {
+    uint32 key = 1;
+    float value = 2;
+  }
+  uint32 character_cid = 1;
+  repeated GCPACKET.GC2WS_OVERWRITE_PLAYER_STATUS_NTY.BuffStatOptionMapEntry buff_stat_option_map = 2;
+  repeated GCPACKET.GC2WS_OVERWRITE_PLAYER_STATUS_NTY.FinalStatMapEntry final_stat_map = 3;
+}
+message GC2WS_PLAYER_BEGIN_COMBO_NTY {
+  double client_game_time = 1;
+  uint32 character_cid = 2;
+  uint32 combo_index = 3;
+  uint32 target_character_cid = 4;
+  PACKET_STRUCT.MONSTER_INFO target_monster_info = 5;
+}
+message GC2WS_PLAYER_APPLY_COMBO_NTY {
+  double client_game_time = 1;
+  uint32 frame_no = 2;
+  uint32 character_cid = 3;
+  repeated PACKET_STRUCT.TARGET_CHARACTER_ANIM_INFO target_character_anim_info_list = 4;
+  repeated PACKET_STRUCT.TARGET_MONSTER_ANIM_INFO target_monster_anim_info_list = 5;
+}
+message GC2WS_PLAYER_END_COMBO_NTY {
+  double client_game_time = 1;
+  uint32 character_cid = 2;
+  uint32 combo_index = 3;
+}
+message GC2WS_MONSTER_APPLY_COMBO_NTY {
+  double client_game_time = 1;
+  uint32 frame_no = 2;
+  PACKET_STRUCT.MONSTER_INFO monster_info = 3;
+  repeated PACKET_STRUCT.TARGET_CHARACTER_ANIM_INFO target_character_anim_info_list = 4;
+  repeated PACKET_STRUCT.TARGET_MONSTER_ANIM_INFO target_monster_anim_info_list = 5;
+}
+message GC2WS_ENV_PROP_DAMAGE_NTY {
+  double client_game_time = 1;
+  uint32 prop_id = 2;
+  repeated PACKET_STRUCT.TARGET_CHARACTER_ANIM_INFO target_character_anim_info_list = 3;
+  repeated PACKET_STRUCT.TARGET_MONSTER_ANIM_INFO target_monster_anim_info_list = 4;
+}
+message GC2WS_PLAYER_BEGIN_ACTION_BUFF_NTY {
+  double client_game_time = 1;
+  uint32 character_cid = 2;
+  uint32 action_buff_id = 3;
+  repeated PACKET_STRUCT.TARGET_CHARACTER_INFO target_character_info_list = 4;
+  repeated PACKET_STRUCT.TARGET_MONSTER_INFO target_monster_info_list = 5;
+}
+message GC2WS_MONSTER_BEGIN_ACTION_BUFF_NTY {
+  double client_game_time = 1;
+  PACKET_STRUCT.MONSTER_INFO monster_info = 2;
+  uint32 action_buff_id = 3;
+  repeated PACKET_STRUCT.TARGET_CHARACTER_INFO target_character_info_list = 4;
+  repeated PACKET_STRUCT.TARGET_MONSTER_INFO target_monster_info_list = 5;
+}
+message GC2WS_TICK_ACTION_BUFF_NTY {
+  double client_game_time = 1;
+  uint32 action_buff_id = 2;
+  uint32 game_buff_index = 3;
+  uint32 character_cid = 4;
+  PACKET_STRUCT.MONSTER_INFO monster_info = 5;
+}
+message GC2WS_END_ACTION_BUFF_NTY {
+  double client_game_time = 1;
+  uint32 action_buff_id = 2;
+  repeated PACKET_STRUCT.TARGET_CHARACTER_INFO target_character_info_list = 3;
+  repeated PACKET_STRUCT.TARGET_MONSTER_INFO target_monster_info_list = 4;
+}
+message GC2WS_BEGIN_LEVEL_BUFF_NTY {
+  double client_game_time = 1;
+  uint64 actor_uid = 2;
+  uint32 level_buff_apply_condition_type = 3;
+  uint32 character_cid = 4;
+  PACKET_STRUCT.MONSTER_INFO monster_info = 5;
+}
+message GC2WS_ATTACK_INTERVAL_LEVEL_BUFF_NTY {
+  double client_game_time = 1;
+  uint64 actor_uid = 2;
+  uint32 level_buff_apply_condition_type = 3;
+  PACKET_STRUCT.TARGET_CHARACTER_INFO target_character_info = 4;
+  PACKET_STRUCT.TARGET_MONSTER_INFO target_monster_info = 5;
+}
+message GC2WS_TICK_LEVEL_BUFF_NTY {
+  double client_game_time = 1;
+  uint32 level_buff_id = 2;
+  uint32 game_buff_index = 3;
+  uint32 character_cid = 4;
+  PACKET_STRUCT.MONSTER_INFO monster_info = 5;
+}
+message GC2WS_END_LEVEL_BUFF_NTY {
+  double client_game_time = 1;
+  uint64 actor_uid = 2;
+  uint32 level_buff_apply_condition_type = 3;
+  uint32 character_cid = 4;
+  PACKET_STRUCT.MONSTER_INFO monster_info = 5;
+}
+message GC2WS_BEGIN_PLAYER_HOLDING_ACTION_NTY {
+  double client_game_time = 1;
+  uint32 character_cid = 2;
+  uint32 holding_action_type = 3;
+  uint32 combo_index = 4;
+  repeated uint32 target_character_info_list = 5;
+  repeated PACKET_STRUCT.MONSTER_INFO target_monster_info_list = 6;
+}
+message GC2WS_END_PLAYER_HOLDING_ACTION_NTY {
+  double client_game_time = 1;
+  uint32 character_cid = 2;
+  uint32 holding_action_type = 3;
+  repeated uint32 target_character_info_list = 4;
+  repeated PACKET_STRUCT.MONSTER_INFO target_monster_info_list = 5;
+}
+message GC2WS_AIR_MES_LANDING_EVENT_NTY {
+  double client_game_time = 1;
+  uint32 character_cid = 2;
+  PACKET_STRUCT.MONSTER_INFO monster_info = 3;
+}
+message GC2WS_FALL_DAMAGE_NTY {
+  double client_game_time = 1;
+  uint32 character_cid = 2;
+  PACKET_STRUCT.MONSTER_INFO monster_info = 3;
+  int32 damage = 4;
+  PACKET_STRUCT.VECTOR fall_pos = 5;
+  float fall_height = 6;
+}
+message GC2WS_CHANGE_TO_OFF_FIELD_STATE_NTY {
+  double client_game_time = 1;
+  uint32 character_cid = 2;
+}
+message GC2WS_PLAYER_SUMMON_LINK_MONSTER_NTY {
+  double client_game_time = 1;
+  uint32 character_cid = 2;
+  uint32 monster_link_index = 3;
+  uint32 client_actor_uid = 4;
+}
+message GC2WS_PLAYER_DESUMMON_LINK_MONSTER_NTY {
+  double client_game_time = 1;
+  uint32 character_cid = 2;
+  uint32 monster_link_index = 3;
+  uint32 client_actor_uid = 4;
+}
+message GC2WS_MONSTER_SUMMON_LINK_MONSTER_NTY {
+  double client_game_time = 1;
+  PACKET_STRUCT.MONSTER_INFO monster_info = 2;
+  uint32 monster_link_index = 3;
+  uint32 client_actor_uid = 4;
+}
+message GC2WS_MONSTER_DESUMMON_LINK_MONSTER_NTY {
+  double client_game_time = 1;
+  PACKET_STRUCT.MONSTER_INFO monster_info = 2;
+  uint32 monster_link_index = 3;
+  uint32 client_actor_uid = 4;
+}
+message GC2WS_BEGIN_CONTENTS_BUFF_NTY {
+  double client_game_time = 1;
+  uint32 contents_buff_id = 2;
+  repeated uint32 target_character_info_list = 3;
+}
+message GC2WS_TICK_CONTENTS_BUFF_NTY {
+  double client_game_time = 1;
+  uint32 contents_buff_id = 2;
+  uint32 game_buff_index = 3;
+  repeated uint32 target_character_info_list = 4;
+}
+message GC2WS_END_CONTENTS_BUFF_NTY {
+  double client_game_time = 1;
+  uint32 contents_buff_id = 2;
+  repeated uint32 target_character_info_list = 3;
+}
+message GC2WS_BEGIN_ACCOUNT_BUFF_NTY {
+  double client_game_time = 1;
+  uint32 account_buff_id = 2;
+}
+message GC2WS_END_ACCOUNT_BUFF_NTY {
+  double client_game_time = 1;
+  uint32 account_buff_id = 2;
+}
+message GC2WS_AUTO_ADD_BUBBLE_NTY {
+  double client_game_time = 1;
+  uint32 bubble_group_id = 2;
+  uint32 bubble_control_id = 3;
+  uint32 character_cid = 4;
+}
+message GC2WS_EQUIP_ITEM_REQ {
+  uint32 character_cid = 1;
+  uint32 character_slot_type = 2;
+  uint64 item_dbid = 3;
+}
+message GC2WS_UNEQUIP_ITEM_REQ {
+  uint32 character_cid = 1;
+  uint32 character_slot_type = 2;
+  uint64 item_dbid = 3;
+}
+message GC2WS_EQUIP_ITEM_LIST_REQ {
+  uint32 character_cid = 1;
+  PACKET_STRUCT.EQUIP_INFO equip_data = 2;
+}
+message GC2WS_UNEQUIP_ALL_ITEM_REQ {
+  uint32 character_cid = 1;
+}
+message GC2WS_ASCEND_REQ {
+  uint32 character_cid = 1;
+}
+message GC2WS_TRANSCEND_REQ {
+  uint32 character_cid = 1;
+  bool use_replace_item = 2;
+}
+message GC2WS_SNAPSHOT_INTERVAL_REQ {
+  float interval = 1;
+}
+message GC2WS_TEAM_INFO_REQ {
+}
+message GC2WS_SELECT_TEAM_PAGE_REQ {
+  uint32 page = 1;
+}
+message GC2WS_EQUIP_TEAM_PAGE_SLOT_CHARACTER_REQ {
+  uint32 page = 1;
+  uint32 slot = 2;
+  uint32 character_cid = 3;
+}
+message GC2WS_UNEQUIP_TEAM_PAGE_SLOT_CHARACTER_REQ {
+  uint32 page = 1;
+  uint32 slot = 2;
+}
+message GC2WS_SWAP_TEAM_PAGE_SLOT_REQ {
+  uint32 page = 1;
+  uint32 slot1 = 2;
+  uint32 slot2 = 3;
+}
+message GC2WS_CHANGE_CHARACTER_REQ {
+  uint32 character_cid = 1;
+}
+message GC2WS_RANDOM_STATE_LIST_REQ {
+}
+message GC2WS_VERIFY_RANDOM_VALUE_REQ {
+  uint32 value = 1;
+  uint32 cnt = 2;
+}
+message GC2WS_READ_ADV_GRADE_REWARD_STEP_REQ {
+}
+message GC2WS_READ_ADV_LEVEL_REWARD_STEP_RANGE_REQ {
+}
+message GC2WS_GIVE_ADV_LEVEL_REWARD_REQ {
+}
+message GC2WS_PICK_UP_ITEM_REQ {
+  repeated uint64 uid_list = 1;
+}
+message GC2WS_REGISTER_QUICK_SLOT_REQ {
+  uint32 slot_index = 1;
+  uint64 item_dbid = 2;
+  uint32 item_cid = 3;
+}
+message GC2WS_SUMMON_REQ {
+  uint32 summon_id = 1;
+}
+message GC2WS_SUMMON_10_REQ {
+  uint32 summon_id = 1;
+}
+message GC2WS_CHANGE_TO_SCENARIO_TEAM_REQ {
+  uint32 check_condition_type = 1;
+  int32 check_value_1 = 2;
+  int32 check_value_2 = 3;
+}
+message GC2WS_CHANGE_TO_ORIGIN_TEAM_REQ {
+}
+message GC2WS_SOLDIER_GRADE_REWARD_REQ {
+  uint32 character_cid = 1;
+}
+message GC2WS_SOLDIER_GRADE_MISSION_REWARD_REQ {
+  uint32 character_cid = 1;
+  repeated uint32 group_id_list = 2;
+}
+message GC2WS_ADVENTURE_BOOK_REWARD_REQ {
+  uint32 world = 1;
+}
+message GC2WS_MAP_MEMO_INSERT_REQ {
+  uint32 world_id = 1;
+  uint32 region_cid = 2;
+  PACKET_STRUCT.VECTOR pos = 3;
+  uint32 icon_index = 4;
+  string description = 5;
+}
+message GC2WS_MAP_MEMO_UPDATE_REQ {
+  uint64 memo_dbid = 1;
+  uint32 icon_index = 2;
+  string description = 3;
+}
+message GC2WS_MAP_MEMO_DELETE_REQ {
+  uint64 memo_dbid = 1;
+}
+message GC2WS_WAY_POINT_REGIST_REQ {
+  uint32 waypoint_id = 1;
+}
+message GC2WS_TELEPORT_TO_WAY_POINT_REQ {
+  uint32 waypoint_id = 1;
+}
+message GC2WS_TELEPORT_TO_DUNGEON_GATE_REQ {
+  uint32 dungeon_group_id = 1;
+}
+message GC2WS_TELEPORT_ENTER_EXPERIENCE_REQ {
+  uint32 region_cid = 1;
+}
+message GC2WS_TELEPORT_LEAVE_EXPERIENCE_REQ {
+}
+message GC2WS_UNEXPECTED_MISSION_START_REQ {
+  PACKET_STRUCT.UNEXPECTED_MISSION_INFO mission_info = 1;
+}
+message GC2WS_UNEXPECTED_MISSION_OUT_OF_RANGE_REQ {
+  uint32 region_cid = 1;
+}
+message GC2WS_WORLD_CRACK_COMPLETE_REQ {
+  uint32 crack_cid = 1;
+}
+message GC2WS_UPDATE_ADV_DIFFICULTY_REQ {
+  bool is_downward = 1;
+}
+message GC2WS_OPEN_PROP_CONTENTS_REWARD_REQ {
+  uint32 prop_contents_reward_cid = 1;
+  int64 spawn_time = 2;
+  uint32 reward_magnification = 3;
+}
+message GC2WS_DUNGEON_TOUCH_ACTIVE_REQ {
+  uint32 dungeon_group_cid = 1;
+}
+message GC2WS_MATCHING_START_REQ {
+  uint32 type = 1;
+  uint32 cid = 2;
+  uint32 revision = 3;
+  string devops_key = 4;
+  bool retry = 5;
+  bool is_strict_devops_key = 6;
+  string match_region = 7;
+}
+message GC2WS_MATCHING_CANCEL_NTY {
+}
+message GC2WS_MATCHING_WAITROOM_COMMAND_REQ {
+  uint32 command_type = 1;
+  int32 slot = 2;
+  int32 value = 3;
+}
+message GC2WS_DUNGEON_LOADING_DONE_REQ {
+}
+message GC2WS_DUNGEON_GAME_END_REQ {
+  uint32 play_end_type = 1;
+}
+message GC2WS_DUNGEON_LEAVE_REQ {
+}
+message GC2WS_SKILL_GROWTH_LEVEL_UP_REQ {
+  uint32 character_id = 1;
+  uint32 type_value = 2;
+}
+message GC2WS_ITEM_LOCK_REQ {
+  uint32 item_type = 1;
+  uint64 dbid = 2;
+  bool is_lock = 3;
+}
+message GC2WS_CHARACTER_ADD_EXP_REQ {
+  uint32 character_cid = 1;
+  repeated PACKET_STRUCT.ITEM_PAIR_INFO item_list = 2;
+}
+message GC2WS_EQUIPMENT_ADD_EXP_REQ {
+  uint64 dbid = 1;
+  repeated uint64 ingredient_dbid_list = 2;
+  repeated PACKET_STRUCT.ITEM_PAIR_INFO exp_item_list = 3;
+}
+message GC2WS_EQUIPMENT_DISASSEMBLY_REQ {
+  repeated uint64 equipment_dbid_list = 1;
+}
+message GC2WS_EQUIPMENT_OPTION_REROLL_REQ {
+  uint64 equipment_dbid = 1;
+  uint32 material_cid = 2;
+  repeated uint32 fixed_stat_list = 3;
+}
+message GC2WS_KARMA_ADD_EXP_REQ {
+  uint64 dbid = 1;
+  repeated uint64 ingredient_dbid_list = 2;
+  repeated PACKET_STRUCT.ITEM_PAIR_INFO exp_item_list = 3;
+}
+message GC2WS_KARMA_DISASSEMBLY_REQ {
+  repeated uint64 karma_dbid_list = 1;
+}
+message GC2WS_KARMA_ASCEND_REQ {
+  uint64 dbid = 1;
+}
+message GC2WS_KARMA_TRANSCEND_REQ {
+  uint64 dbid = 1;
+  repeated uint64 ingredient_dbid_list = 2;
+}
+message GC2WS_TUTORIAL_COMPLITE_REQ {
+  uint32 guide_step_cid = 1;
+}
+message GC2WS_COOKING_REQ {
+  uint32 cook_tool_type = 1;
+  uint32 ingredient_1 = 2;
+  uint32 ingredient_2 = 3;
+  uint32 ingredient_3 = 4;
+  uint32 make_count = 5;
+}
+message GC2WS_USE_COOK_ITEM_REQ {
+  uint32 character_cid = 1;
+  uint64 item_dbid = 2;
+}
+message GC2WS_USE_COOK_INGREDIENT_ITEM_REQ {
+  uint32 character_cid = 1;
+  uint32 item_cid = 2;
+}
+message GC2WS_MISSION_START_REQ {
+  uint32 contents_type = 1;
+  uint32 cid = 2;
+  uint32 dlg_cid = 3;
+}
+message GC2WS_MISSION_FAILED_REQ {
+  uint32 contents_type = 1;
+  uint32 cid = 2;
+  bool is_pending = 3;
+}
+message GC2WS_CHARGE_PLAY_POINT_BY_ITEM_REQ {
+  uint32 item_cid = 1;
+  uint32 use_cnt = 2;
+}
+message GC2WS_SET_USER_PROFILE_REQ {
+  PACKET_STRUCT.USER_PROFILE_INFO user_profile = 1;
+  string user_about = 2;
+}
+message GC2WS_OPEN_GEM_SOCKET_REQ {
+  uint64 equipment_dbid = 1;
+  uint32 material_cid = 2;
+}
+message GC2WS_EQUIP_GEM_REQ {
+  uint64 gem_dbid = 1;
+  uint64 equipment_dbid = 2;
+}
+message GC2WS_GEM_COMPOSE_REQ {
+  repeated uint64 gem_dbid_list = 1;
+}
+message GC2WS_FIELD_STATUE_PICKUP_REQ {
+  uint32 statue_part_id = 1;
+}
+message GC2WS_FIELD_STATUE_DROP_REQ {
+  uint32 statue_part_id = 1;
+  uint32 drop_option = 2;
+}
+message GC2WS_FIELD_STATUE_USE_REQ {
+  uint32 statue_id = 1;
+}
+message GC2WS_QUEST_TRACKING_REQ {
+  uint32 quest_cid = 1;
+  bool use_tracking = 2;
+}
+message GC2WS_BEGIN_MAP_BORDER_LINE_NTY {
+  PACKET_STRUCT.VECTOR safety_pos = 1;
+}
+message GC2WS_END_MAP_BORDER_LINE_NTY {
+  bool do_teleport = 1;
+}
+message GC2WS_SOLO_DUNGEON_COMPLETE_REQ {
+}
+message GC2WS_SOLO_DUNGEON_FAILED_REQ {
+}
+message GC2WS_SOLO_DUNGEON_LEAVE_REQ {
+  uint32 leave_type = 1;
+}
+message GC2WS_SOLO_DUNGEON_RETRY_REQ {
+}
+message GC2WS_DEDICATED_CONNECTION_BROKEN_NTY {
+}
+message GC2WS_RECONNECT_DEDICATED_REQ {
+}
+message GC2WS_MISSION_HIT_PLAYER_NTY {
+  uint32 npc_id = 1;
+}
+message GC2WS_CHARACTER_HP_SYNC_NTY {
+  uint32 character_cid = 1;
+  int32 hp = 2;
+}
+message GC2WS_MAIL_STATE_UPDATE_REQ {
+  repeated PACKET_STRUCT.MAIL_ID_INFO mail_uid_list = 1;
+  uint32 state = 2;
+}
+message GC2WS_NPCSHOP_BUY_CNT_REQ {
+  uint32 shop_id = 1;
+}
+message GC2WS_NPCSHOP_BUY_REQ {
+  uint32 npc_id = 1;
+  uint32 shop_id = 2;
+  uint32 product_id = 3;
+  uint32 buy_cnt = 4;
+}
+message GC2WS_DELETE_ITEM_REQ {
+  uint32 cid = 1;
+  uint32 cnt = 2;
+}
+message GC2WS_ENTER_NEW_SECTION_REQ {
+  uint64 section_uid = 1;
+}
+message GC2WS_SECTION_ACTOR_SPAWN_REQ {
+  uint64 section_uid = 1;
+  uint32 actor_type = 2;
+  uint64 actor_uid = 3;
+}
+message GC2WS_SECTION_ACTOR_DELETED_REQ {
+  uint64 packet_seq = 1;
+  uint64 section_uid = 2;
+  uint32 actor_type = 3;
+  uint64 actor_uid = 4;
+  uint32 formation_position = 5;
+  PACKET_STRUCT.VECTOR reward_drop_pos = 6;
+}
+message GC2WS_MATCHING_CANCEL_REQ {
+}
+message GC2WS_MATCHING_WAITROOM_LEAVE_NTY {
+}
+message GC2WS_UPDATE_WAITROOM_READY_REQ {
+  bool is_ready = 1;
+}
+message GC2WS_MATCH_REQUEST_WAITROOM_REQ {
+}
+message GC2WS_UPDATE_TEAM_PAGE_REQ {
+  uint32 team_page_index = 1;
+  uint32 slot_1_character_cid = 2;
+  uint32 slot_2_character_cid = 3;
+  uint32 slot_3_character_cid = 4;
+}
+message GC2WS_RECONNECT_DEDICATED_FAIL_NTY {
+}
+message GC2WS_ENTER_CHANNEL_REQ {
+  uint32 map_cid = 1;
+  uint32 language_code = 2;
+  uint32 channel_uid = 3;
+}
+message GC2WS_MULTI_DUNGEON_ABNORMAL_LEAVE_NTY {
+  uint32 reason = 1;
+}
+message GC2WS_EVENT_COUNTER_REQ {
+  uint32 contents_type = 1;
+  uint32 contents_id = 2;
+  uint32 target_type = 3;
+  uint32 target_cid = 4;
+  uint64 target_uid = 5;
+}
+message GC2WS_GET_CLIENT_BINARY_DATA_REQ {
+  uint32 data_type = 1;
+  repeated uint32 uid_list = 2;
+}
+message GC2WS_SET_CLIENT_BINARY_DATA_REQ {
+  PACKET_STRUCT.CLIENT_BINARY_INFO binary_info = 1;
+}
+message GC2WS_CLIENT_LOG_NTY {
+  string log_name = 1;
+  string log_struct = 2;
+}
+message GC2WS_CRAFT_EQUIPMENT_REQ {
+  PACKET_STRUCT.NPC_INTERACTION_INFO interaction_info = 1;
+  uint32 craft_cid = 2;
+  uint32 count = 3;
+  uint32 main_stat_type = 4;
+  repeated uint32 use_item_list = 5;
+}
+message GC2WS_CRAFT_MATERIAL_REQ {
+  PACKET_STRUCT.NPC_INTERACTION_INFO interaction_info = 1;
+  uint32 craft_cid = 2;
+  uint32 count = 3;
+  repeated uint32 use_item_list = 4;
+}
+message GC2WS_DYNAMIC_QUEST_GROUP_DATA_REQ {
+  uint32 location_type = 1;
+  uint32 location_id = 2;
+}
+message GC2WS_DYNAMIC_QUEST_ACCEPT_REQ {
+  uint32 dynamic_quest_id = 1;
+  uint32 dlg_cid = 2;
+}
+message GC2WS_APPROACH_TO_NPC_NTY {
+  uint32 npc_cid = 1;
+  int32 distance = 2;
+}
+message GC2WS_BEGINOVERLAP_MONSTER_NTY {
+  uint32 monster_cid = 1;
+  uint64 overlap_uid = 2;
+}
+message GC2WS_WAITROOM_UPDATE_STATE_REQ {
+  bool is_private_room = 1;
+}
+message GC2WS_NPC_OUT_OF_RANGE_NTY {
+  uint32 npc_cid = 1;
+  int32 distance = 2;
+}
+message GC2WS_ITEM_BOX_OPEN_REQ {
+  uint32 box_cid = 1;
+  uint32 count = 2;
+  uint32 selection_idx = 3;
+}
+message GC2WS_REGISTER_TREASURE_BOX_MAP_REQ {
+  uint32 treasure_box_cid = 1;
+}
+message GC2WS_UNREGISTER_TREASURE_BOX_MAP_REQ {
+  uint32 treasure_box_cid = 1;
+}
+message GC2WS_SET_NICKNAME_REQ {
+  string nickname = 1;
+  bool is_check_duplication = 2;
+}
+message GC2WS_MISSION_REWARD_REQ {
+  uint32 contents_type = 1;
+  uint32 cid = 2;
+}
+message GC2WS_MERCENARY_DAILY_POINT_REWARD_REQ {
+}
+message GC2WS_MERCENARY_TRAINEE_GROUP_REWARD_REQ {
+  uint32 group_id = 1;
+}
+message GC2WS_LOGIN_WITH_AUTH_TOKEN_REQ {
+  string auth_token = 1;
+  uint32 account_type = 2;
+  uint32 store_type = 3;
+}
+message GC2WS_DEV_LOGIN_REQ {
+  string account_name = 1;
+  uint32 account_type = 2;
+  uint32 store_type = 3;
+}
+message GC2WS_DELETE_COOK_ITEM_REQ {
+  uint64 item_dbid = 1;
+  uint32 count = 2;
+}
+message GC2WS_LEAVE_SECTION_REQ {
+  uint32 map_section_id = 1;
+}
+message GC2WS_REMINISCENCE_REWARD_REQ {
+  uint32 cid = 1;
+}
+message GC2WS_EPISODE_ACCEPT_REQ {
+  uint32 quest_id = 1;
+}
+message GC2WS_EPISODE_REWARD_REQ {
+  uint32 episode_id = 1;
+}
+message GC2WS_MERCENARY_DAILY_MISSION_REWARD_REQ {
+}
+message GC2WS_MERCENARY_TRAINEE_MISSION_REWARD_REQ {
+  uint32 group_id = 1;
+}
+message GC2WS_SEND_MSG_REQ {
+  uint32 msg_type = 1;
+  PACKET_STRUCT.MESSAGE_INFO msg_data = 2;
+}
+message GC2WS_WITHDRAW_MOCAA_REQ {
+}
+message GC2WS_RECONNECT_REQ {
+  int32 token = 1;
+  uint64 user_dbid = 2;
+  uint32 store_type = 3;
+}
+message GC2WS_RECON_TOKEN_RES {
+  int32 seq = 1;
+}
+message GC2WS_BM_SHOP_PURCHASE_REQ {
+  uint32 goods_id = 1;
+  uint32 amount = 2;
+}
+message GC2WS_CASH_EXCHANGE_REQ {
+  int32 amount = 1;
+}
+message GC2WS_PASS_LV_PURCHASE_REQ {
+}
+message GC2WS_PASS_REWARD_REQ {
+}
+message GC2WS_INGAME_EVENT_REWARD_REQ {
+  uint64 event_uid = 1;
+}
+message GC2WS_SHOP_EVENT_BUY_REQ {
+  uint64 event_uid = 1;
+  uint32 npc_id = 2;
+  uint32 shop_id = 3;
+  uint32 product_id = 4;
+  uint32 buy_cnt = 5;
+}
+message GC2WS_ACQUIRE_VEHICLE_REQ {
+  uint32 item_id = 1;
+}
+message GC2WS_GET_TRIAL_TOWER_INFO_REQ {
+  uint32 tower_group_id = 1;
+}
+message GC2WS_TRIAL_TOWER_START_REQ {
+}
+message GC2WS_TRIAL_TOWER_STAR_REWARD_REQ {
+  uint32 tower_group_id = 1;
+  uint32 star_cnt = 2;
+}
+message GC2WS_TRIAL_TOWER_ENTER_REQ {
+  uint32 tower_group_id = 1;
+  uint32 floor_num = 2;
+}
+message GC2WS_TRIAL_TOWER_COMPLETE_REQ {
+}
+message GC2WS_TRIAL_TOWER_LEAVE_REQ {
+}
+message GC2WS_TRIAL_TOWER_RETRY_REQ {
+  uint32 floor_num = 1;
+  uint32 slot_1_character_cid = 2;
+  uint32 slot_2_character_cid = 3;
+  uint32 slot_3_character_cid = 4;
+}
+message GC2WS_CRACK_DUNGEON_INTERACT_REQ {
+  uint32 dungeon_id = 1;
+}
+message GC2WS_CRACK_DUNGEON_ENTER_REQ {
+}
+message GC2WS_CRACK_DUNGEON_ENTER_NEXT_ROUND_REQ {
+}
+message GC2WS_CRACK_DUNGEON_COMPLETE_REQ {
+}
+message GC2WS_CRACK_DUNGEON_EXIT_REQ {
+}
+message GC2WS_CRACK_DUNGEON_RETRY_REQ {
+}
+message GC2WS_COOKING_FROM_COOKBOOK_REQ {
+  uint32 cook_tool_type = 1;
+  uint32 ingredient_1 = 2;
+  uint32 ingredient_2 = 3;
+  uint32 ingredient_3 = 4;
+  uint32 make_count = 5;
+  uint32 cook_recipe_id = 6;
+}
+message GC2WS_STORAGE_BM_STATE_UPDATE_REQ {
+  repeated string bm_tid_list = 1;
+  uint32 state = 2;
+}
+message GC2WS_BM_SHOP_CHECK_UNCONSUMED_REQ {
+}
+message GC2WS_COUPON_CHECK_UNCONSUMED_REQ {
+}
+message GC2WS_ENTER_WAITROOM_BY_INVITE_CODE_REQ {
+  uint32 revision = 1;
+  string devops_key = 2;
+  string invite_code = 3;
+}
+message GC2WS_MISSION_TRIGGER_NTY {
+  uint32 mission_type = 1;
+  uint64 value1 = 2;
+  uint64 value2 = 3;
+  uint64 value3 = 4;
+}
+message GC2WS_SERVER_TIME_NOW_REQ {
+}
+message GC2WS_PROTECTED_HEARTBEAT_REQ {
+  bytes msg = 1;
+}
+message GC2WS_WEB_EVENT_REWARD_REQ {
+}
+message GC2WS_WAITROOM_KICK_USER_REQ {
+  uint64 kick_user_dbid = 1;
+}
+message GC2WS_TITLE_CHANGE_REQ {
+  int32 title_cid = 1;
+}
+message GC2WS_ACHIEVEMENT_CATEGORY_REWARD_REQ {
+  uint32 category_id = 1;
+  uint32 request_step = 2;
+}
+message GC2WS_ACHIEVEMENT_GROUP_REWARD_REQ {
+  uint32 group_id = 1;
+}
+message GC2WS_ACHIEVEMENT_CHALLENGE_REQ {
+  uint32 challenge_id = 1;
+}
+message GC2WS_WORLD_COMPLETE_GROUP_REWARD_REQ {
+  uint32 group_id = 1;
+}
+message GC2WS_UNLOCKED_TREASURE_BOX_REQ {
+  uint32 open_type = 1;
+  uint32 open_value1 = 2;
+  uint32 open_value2 = 3;
+}
+message GC2WS_TALK_TO_BOOK_NTY {
+  uint32 npc_cid = 1;
+  uint32 dlg_cid = 2;
+}
+message GC2WS_QUICK_MATCH_REQ {
+  uint32 cid = 1;
+  uint32 revision = 2;
+  string devops_key = 3;
+  bool is_strict_devops_key = 4;
+  string match_region = 5;
+}
+message GC2WS_QUICK_MATCH_CANCEL_REQ {
+  bool is_timeout = 1;
+}
+message GC2WS_DRESSED_COSTUME_REQ {
+  uint32 character_cid = 1;
+  uint32 slot_type = 2;
+  uint64 costume_dbid = 3;
+}
+message GC2WS_UNDRESSED_COSTUME_REQ {
+  uint32 character_cid = 1;
+  uint32 slot_type = 2;
+  uint64 costume_dbid = 3;
+}
+message GC2WS_TELEPORT_COMPLETED_REQ {
+}

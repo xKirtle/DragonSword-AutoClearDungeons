@@ -1,0 +1,910 @@
+// PACKET_STRUCT.proto (19563 bytes) package PACKET_STRUCT
+message VECTOR {
+  int32 x = 1;
+  int32 y = 2;
+  int32 z = 3;
+}
+message DATE {
+  int32 year = 1;
+  int32 month = 2;
+  int32 day = 3;
+}
+message TIME {
+  int32 hour = 1;
+  int32 minute = 2;
+  int32 second = 3;
+}
+message DATETIME {
+  PACKET_STRUCT.DATE date = 1;
+  PACKET_STRUCT.TIME time = 2;
+}
+message BINARY {
+  uint32 uid = 1;
+  bytes data = 2;
+}
+message SERVICE_INFO {
+  uint32 service_region = 1;
+  uint32 update_version = 2;
+  uint32 internal_server = 3;
+}
+message PINGPONG_INFO {
+  int32 data_int = 1;
+  float data_float = 2;
+  string data_string = 3;
+}
+message SVR_INFO {
+  uint32 type = 1;
+  uint32 sid = 2;
+  string ip = 3;
+  uint32 port = 4;
+}
+message SVR_CONNECT_INFO {
+  string ip = 1;
+  uint32 port = 2;
+}
+message STATUS_BASE_INFO {
+  uint32 level = 1;
+  uint64 exp = 2;
+  int32 current_hp = 3;
+}
+message STATUS_EXT_INFO {
+  uint32 ascend = 1;
+  uint32 transcend = 2;
+  uint32 total_transcend = 3;
+  uint32 soldier_grade = 4;
+  uint32 soldier_grade_point = 5;
+}
+message STATUS_PROPERTY_INFO {
+  message StatMapEntry {
+    uint32 key = 1;
+    float value = 2;
+  }
+  repeated PACKET_STRUCT.STATUS_PROPERTY_INFO.StatMapEntry stat_map = 1;
+}
+message STATUS_INFO {
+  message CategoryStatusPropertyMapEntry {
+    uint32 key = 1;
+    PACKET_STRUCT.STATUS_PROPERTY_INFO value = 2;
+  }
+  PACKET_STRUCT.STATUS_BASE_INFO final_base_data = 1;
+  PACKET_STRUCT.STATUS_EXT_INFO final_ext_data = 2;
+  repeated PACKET_STRUCT.STATUS_INFO.CategoryStatusPropertyMapEntry category_status_property_map = 3;
+}
+message STATUS_VALUE_INFO {
+  uint64 dbid = 1;
+  uint32 cid = 2;
+  uint32 status_type = 3;
+  int32 param_int32 = 4;
+  uint32 param_uint32 = 5;
+  int64 param_int64 = 6;
+  uint64 param_uint64 = 7;
+  float param_float = 8;
+}
+message SKILL_GROWTH_INFO {
+  uint32 type_value = 1;
+  uint32 slot_level = 2;
+  uint32 skill_type = 3;
+}
+message CHARACTER_INFO {
+  uint32 cid = 1;
+  int64 created_date = 2;
+  PACKET_STRUCT.EQUIP_INFO equip_data = 3;
+  repeated PACKET_STRUCT.CONTENTS_BUFF_INFO contents_buff_list = 4;
+  PACKET_STRUCT.STATUS_INFO status_data = 5;
+  repeated PACKET_STRUCT.SKILL_GROWTH_INFO skill_growth_list = 6;
+  repeated PACKET_STRUCT.COSTUME_ITEM_INFO dressed_costume_list = 7;
+}
+message EQUIP_INFO {
+  uint64 head = 1;
+  uint64 chest = 2;
+  uint64 leg = 3;
+  uint64 hand = 4;
+  uint64 foot = 5;
+  uint64 talisman_1 = 6;
+  uint64 talisman_2 = 7;
+  uint64 karma = 8;
+  uint64 vehicle = 9;
+}
+message ACTOR_INFO {
+  uint64 dbid = 1;
+  uint32 cid = 2;
+  uint32 region_uid = 3;
+  uint32 region_cid = 4;
+  PACKET_STRUCT.ACTION_INFO action_data = 5;
+}
+message ACTION_INFO {
+  uint32 region_cid = 1;
+  PACKET_STRUCT.VECTOR position = 2;
+  int32 rotation = 3;
+  uint32 action_state_type = 4;
+  uint32 action_index = 5;
+  uint32 action_ext_type = 6;
+  uint32 ext_uint32 = 7;
+}
+message ACTION_STATE_INFO {
+  PACKET_STRUCT.ACTION_INFO action_data = 1;
+  PACKET_STRUCT.VECTOR latest_safety_pos = 2;
+  uint32 latest_safety_region_cid = 3;
+}
+message STAMINA_INFO {
+  int32 current_stamina = 1;
+  int32 max_stamina = 2;
+}
+message STAMINA_TOTAL_INFO {
+  PACKET_STRUCT.STAMINA_INFO character_stamina = 1;
+  PACKET_STRUCT.STAMINA_INFO vehicle_stamina = 2;
+}
+message ADVENT_INFO {
+  uint32 adv_grade = 1;
+  uint32 adv_level = 2;
+  int64 adv_exp = 3;
+  uint32 cur_adv_difficulty = 4;
+  uint32 origin_adv_difficulty = 5;
+  int64 restore_adv_difficulty_utc_sec = 6;
+  string nick_name = 7;
+  int64 play_time = 8;
+}
+message QUICK_SLOT_INFO {
+  uint32 slot_index = 1;
+  uint64 item_dbid = 2;
+  uint32 item_cid = 3;
+}
+message ITEM_STAT_INFO {
+  uint32 stat_type = 1;
+  float value = 2;
+}
+message STACKABLE_ITEM_INFO {
+  uint32 cid = 1;
+  uint32 cnt = 2;
+  bool is_new = 3;
+}
+message EQUIPMENT_ITEM_INFO {
+  uint64 dbid = 1;
+  uint32 cid = 2;
+  bool is_lock = 3;
+  uint32 enchant_level = 4;
+  uint64 exp = 5;
+  uint32 character_cid = 6;
+  uint64 gem_dbid = 7;
+  uint32 main_stat_grow_cid = 8;
+  PACKET_STRUCT.ITEM_STAT_INFO main_stat = 9;
+  repeated PACKET_STRUCT.ITEM_STAT_INFO sub_stat_list = 10;
+  repeated PACKET_STRUCT.ITEM_STAT_INFO gem_stat_list = 11;
+  bool is_new = 12;
+}
+message GEM_ITEM_INFO {
+  uint64 dbid = 1;
+  uint32 cid = 2;
+  uint64 equipment_dbid = 3;
+  PACKET_STRUCT.ITEM_STAT_INFO stat_info = 4;
+  bool is_new = 5;
+  bool is_lock = 6;
+}
+message ITEM_PAIR_INFO {
+  uint32 cid = 1;
+  uint32 cnt = 2;
+}
+message RIDE_VEHICLE_INFO {
+  uint32 vehicle_cid = 1;
+  uint32 is_ride = 2;
+}
+message USER_INFO {
+  string name = 1;
+  uint32 world_uid = 2;
+  PACKET_STRUCT.ACTOR_INFO actor_data = 3;
+  PACKET_STRUCT.CHARACTER_INFO character_data = 4;
+  PACKET_STRUCT.RIDE_VEHICLE_INFO ride_vehicle_data = 5;
+}
+message USER_LOGIN_INFO {
+  string name = 1;
+  uint32 user_grade = 2;
+  int64 utc_time = 3;
+  PACKET_STRUCT.DATETIME last_login_time = 4;
+  PACKET_STRUCT.DATETIME last_logout_time = 5;
+  PACKET_STRUCT.DATETIME user_created_time = 6;
+  uint32 random_request_daily_complete_cnt = 7;
+  uint32 random_request_daily_free_reset_cnt = 8;
+  uint32 influence_request_daily_complete_cnt = 9;
+  repeated PACKET_STRUCT.EXPIRED_INFO expired_info_list = 10;
+  repeated uint32 common_random_state_list = 11;
+  repeated uint32 battle_random_state_list = 12;
+  repeated uint32 combat_condition_random_state_list = 13;
+  int64 day_reset_time = 14;
+  int64 week_reset_time = 15;
+  int64 month_reset_time = 16;
+}
+message USER_SAVE_INFO {
+  uint64 dbid = 1;
+  uint32 region_cid = 2;
+  PACKET_STRUCT.VECTOR position = 3;
+  int32 rotation = 4;
+  uint32 action_type = 5;
+}
+message NPC_INFO {
+  PACKET_STRUCT.ACTOR_INFO actor_data = 1;
+}
+message ANIM_ATTACK {
+  uint32 object_table_id = 1;
+  uint32 action_index = 2;
+  uint32 attack_key = 3;
+  uint32 hit_count = 4;
+  uint32 parts_stat_id = 5;
+  uint32 random_value = 6;
+  uint32 damage = 7;
+  repeated uint32 begin_action_buff_id_list = 8;
+}
+message REGION_INFO {
+  uint32 cid = 1;
+  uint32 uid = 2;
+  PACKET_STRUCT.VECTOR position = 3;
+  PACKET_STRUCT.TIME region_time = 4;
+  uint64 section_uid = 5;
+}
+message MONSTER_INFO {
+  uint64 section_uid = 1;
+  uint64 spawn_uid = 2;
+}
+message QUEST_STEP_INFO {
+  uint32 cid = 1;
+  int32 step_id = 2;
+  int32 next_step_id = 3;
+  uint32 step_cnt = 4;
+}
+message QUEST_INFO {
+  uint32 cid = 1;
+}
+message COMPLETED_QUEST_INFO {
+  uint32 cid = 1;
+  uint32 category = 2;
+}
+message REQUEST_INFO {
+  uint32 cid_quest = 1;
+  uint32 progress_type = 2;
+}
+message REQUEST_CNT_INFO {
+  uint32 update_type = 1;
+  uint32 update_cnt = 2;
+}
+message WORLD_REPUTATION_INFO {
+  uint32 influence_id = 1;
+  uint32 level = 2;
+  uint64 exp = 3;
+  uint32 paid_level = 4;
+}
+message INVENTORY_INFO {
+  message CurrencyMapEntry {
+    uint32 key = 1;
+    int64 value = 2;
+  }
+  repeated PACKET_STRUCT.STACKABLE_ITEM_INFO stackable_item_data_list = 1;
+  repeated PACKET_STRUCT.EQUIPMENT_ITEM_INFO equipment_item_data_list = 2;
+  repeated PACKET_STRUCT.KARMA_ITEM_INFO karma_item_data_list = 3;
+  repeated PACKET_STRUCT.COOK_ITEM_INFO cook_item_data_list = 4;
+  repeated PACKET_STRUCT.VEHICLE_INFO vehicle_item_data_list = 5;
+  repeated PACKET_STRUCT.INVENTORY_INFO.CurrencyMapEntry currency_map = 6;
+  uint32 play_point = 7;
+  int64 next_play_point_utc_sec = 8;
+  uint32 sub_play_point = 9;
+  int64 next_sub_play_point_utc_sec = 10;
+  uint32 purchase_play_point_by_cash_cnt = 11;
+  repeated PACKET_STRUCT.GEM_ITEM_INFO gem_item_data_list = 12;
+  repeated PACKET_STRUCT.COSTUME_ITEM_INFO costume_item_data_list = 13;
+}
+message TEAM_PAGE_SLOT_INFO {
+  uint32 slot_id = 1;
+  uint32 character_cid = 2;
+  uint32 vehicle_cid = 3;
+}
+message TEAM_PAGE_INFO {
+  int32 page_id = 1;
+  repeated PACKET_STRUCT.TEAM_PAGE_SLOT_INFO team_page_slot_data_list = 2;
+}
+message TEAM_INFO {
+  message TeamPageDataMapEntry {
+    uint32 key = 1;
+    PACKET_STRUCT.TEAM_PAGE_INFO value = 2;
+  }
+  int32 selected_team_page = 1;
+  repeated PACKET_STRUCT.TEAM_INFO.TeamPageDataMapEntry team_page_data_map = 2;
+}
+message CHANGED_TEAM_PAGE_SLOT_INFO {
+  int32 team_Page = 1;
+  PACKET_STRUCT.TEAM_PAGE_SLOT_INFO team_page_slot_data = 2;
+}
+message ITEM_DROP_INFO {
+  uint32 cid = 1;
+  uint64 uid = 2;
+  uint32 item_cnt = 3;
+  bool is_field_drop = 4;
+  PACKET_STRUCT.VECTOR drop_pos = 5;
+  int64 expire_utc = 6;
+  uint64 section_uid = 7;
+  repeated uint64 dbid_list = 8;
+  bool is_highlight = 9;
+  uint32 item_reason = 10;
+}
+message ITEM_REWARD_INFO {
+  uint32 cid = 1;
+  uint32 item_cnt = 2;
+  repeated uint64 dbid_list = 3;
+}
+message ACTIVE_DUNGEON_INFO {
+  repeated uint32 cid = 1;
+}
+message USER_INSTANCE_REGION_INFO {
+  uint32 cid = 1;
+  uint32 map_type = 2;
+  uint32 sub_id = 3;
+  uint32 record_cnt = 4;
+  int64 last_record_utc = 5;
+  int64 first_reward_record_utc = 6;
+}
+message TEAM_HP {
+  uint32 character_cid = 1;
+  int32 cur_hp = 2;
+}
+message SUMMON_RESULT {
+  int32 index = 1;
+  uint32 item_cid = 2;
+  uint32 item_cnt = 3;
+}
+message SUMMON_CNT {
+  uint32 group_id = 1;
+  uint32 main_cnt = 2;
+  uint32 sub_cnt = 3;
+  bool is_pickup_failed = 4;
+  bool is_disabled = 5;
+}
+message VEHICLE_INFO {
+  uint64 vehicle_dbid = 1;
+  uint32 vehicle_cid = 2;
+  uint32 character_cid = 3;
+  uint64 created_time = 4;
+}
+message VEHICLE_STAMINA {
+  int32 current_stamina = 1;
+  int32 max_stamina = 2;
+}
+message SOLDIER_GRADE_MISSION_INFO {
+  uint32 group = 1;
+  uint32 step = 2;
+  uint32 cnt = 3;
+}
+message ADVENTURE_BOOK_MISSION_INFO {
+  uint32 table = 1;
+  uint32 id = 2;
+  uint32 cnt = 3;
+  uint32 world = 4;
+}
+message ADVENTURE_BOOK_COMPLETED_MISSION_INFO {
+  uint32 table = 1;
+  uint32 id = 2;
+  uint32 world = 3;
+}
+message ADVENTURE_BOOK_WORLD_POINT_INFO {
+  uint32 world = 1;
+  uint32 point = 2;
+  uint32 reward_step = 3;
+}
+message MAP_MEMO_INFO {
+  uint64 memo_dbid = 1;
+  uint32 world_id = 2;
+  uint32 region_cid = 3;
+  PACKET_STRUCT.VECTOR pos = 4;
+  uint32 icon_index = 5;
+  string description = 6;
+}
+message SWITCH_INFO {
+  uint32 reset_type = 1;
+  uint32 category = 2;
+  uint64 bit_field = 3;
+}
+message SWITCH_TIMER_INFO {
+  uint32 table_type = 1;
+  uint32 table_key = 2;
+  int64 time = 3;
+  uint32 value = 4;
+}
+message TREASURE_BOX_INFO {
+  uint32 category = 1;
+  uint64 released_bit_field = 2;
+  uint64 opened_bit_field = 3;
+  uint64 registered_map_bit_field = 4;
+}
+message UNEXPECTED_MISSION_INFO {
+  uint32 region_cid = 1;
+  uint32 place_id = 2;
+  uint32 mission_id = 3;
+}
+message SERVER_INFO {
+  uint32 svr_type = 1;
+  string version = 2;
+  string channel = 3;
+  string ip = 4;
+  int32 port = 5;
+  int32 users = 6;
+  int64 update_time = 7;
+  uint32 server_id = 8;
+}
+message CONTENTS_PLAYCOUNT_INFO {
+  uint32 contents_playcount_cid = 1;
+  uint32 reset_type = 2;
+  uint32 max_cnt = 3;
+  uint32 add_max_cnt = 4;
+  uint32 cnt = 5;
+}
+message PROP_CONTENTS_REWARD_INFO {
+  uint32 prop_contetnt_reward_cid = 1;
+  int64 spawn_time = 2;
+  uint32 map_type = 3;
+  uint32 region_cid = 4;
+  bool is_field_drop = 5;
+  repeated PACKET_STRUCT.ITEM_DROP_INFO drop_item_list = 6;
+  uint32 item_reason = 7;
+}
+message DEDI_CHARACTER_INFO {
+  message DressedCostumeItemMapEntry {
+    uint32 key = 1;
+    PACKET_STRUCT.COSTUME_ITEM_INFO value = 2;
+  }
+  uint32 slot_id = 1;
+  PACKET_STRUCT.CHARACTER_INFO character_data = 2;
+  repeated PACKET_STRUCT.EQUIPMENT_ITEM_INFO equipment_item_data_list = 3;
+  repeated PACKET_STRUCT.KARMA_ITEM_INFO karma_item_data_list = 4;
+  repeated PACKET_STRUCT.DEDI_CHARACTER_INFO.DressedCostumeItemMapEntry dressed_costume_item_map = 5;
+}
+message DEDI_UPDATED_CHARACTER_INFO {
+  uint32 cid = 1;
+  int32 hp = 2;
+}
+message DEDI_USER_INFO {
+  message AccountCategoryStatusPropertyMapEntry {
+    uint32 key = 1;
+    PACKET_STRUCT.STATUS_PROPERTY_INFO value = 2;
+  }
+  uint64 user_dbid = 1;
+  string name = 2;
+  int32 room_slot = 3;
+  uint32 world_sid = 4;
+  string world_redis_channel = 5;
+  uint32 advent_level = 6;
+  string devops_key = 7;
+  uint32 active_character_cid = 8;
+  repeated PACKET_STRUCT.DEDI_CHARACTER_INFO dedi_character_info_list = 9;
+  repeated PACKET_STRUCT.ACCOUNT_BUFF_INFO account_buff_list = 10;
+  repeated PACKET_STRUCT.VEHICLE_INFO vehicle_item_data_list = 11;
+  repeated PACKET_STRUCT.DEDI_USER_INFO.AccountCategoryStatusPropertyMapEntry account_category_status_property_map = 12;
+}
+message DEDI_RESERVED_USER_INFO {
+  uint64 user_dbid = 1;
+  uint32 world_sid = 2;
+}
+message WAIT_ROOM_USER_INFO {
+  message CharacterInfoMapEntry {
+    uint32 key = 1;
+    uint32 value = 2;
+  }
+  bool is_ready = 1;
+  uint32 user_state = 2;
+  PACKET_STRUCT.DEDI_USER_INFO user_data = 3;
+  uint32 world_sid = 4;
+  uint64 user_dbid = 5;
+  string name = 6;
+  repeated PACKET_STRUCT.WAIT_ROOM_USER_INFO.CharacterInfoMapEntry character_info_map = 7;
+  repeated PACKET_STRUCT.WAIT_ROOM_CHARACTER_INFO character_info_list = 8;
+  uint32 advent_level = 9;
+  string devops_key = 10;
+  string world_redis_channel = 11;
+}
+message STATUS_ADJUST_INFO {
+  bool ignore_hp_process = 1;
+  bool ignore_sa_process = 2;
+  bool ignore_mes_process = 3;
+  bool ignore_skill_process = 4;
+}
+message TARGET_MONSTER_INFO {
+  PACKET_STRUCT.MONSTER_INFO monster_info = 1;
+  PACKET_STRUCT.STATUS_ADJUST_INFO status_adjust_info = 2;
+  uint32 current_combo_index = 3;
+}
+message TARGET_CHARACTER_INFO {
+  uint32 character_cid = 1;
+  PACKET_STRUCT.STATUS_ADJUST_INFO status_adjust_info = 2;
+  uint32 current_combo_index = 3;
+}
+message TARGET_MONSTER_ANIM_INFO {
+  PACKET_STRUCT.TARGET_MONSTER_INFO target_monster_info = 1;
+  repeated PACKET_STRUCT.ANIM_ATTACK anim_attack_info_list = 2;
+}
+message TARGET_CHARACTER_ANIM_INFO {
+  PACKET_STRUCT.TARGET_CHARACTER_INFO target_character_info = 1;
+  repeated PACKET_STRUCT.ANIM_ATTACK anim_attack_info_list = 2;
+}
+message EXPIRED_INFO {
+  uint32 target_type = 1;
+  uint32 target_id = 2;
+  uint32 type = 3;
+  uint32 sub_type = 4;
+  uint32 key = 5;
+  uint64 expired_time_sec = 6;
+  uint64 init_duration_sec = 7;
+}
+message CONTENTS_BUFF_INFO {
+  uint32 id = 1;
+  uint64 remain_milli_sec = 2;
+}
+message ACCOUNT_BUFF_INFO {
+  message ExpiredInfoMapEntry {
+    uint32 key = 1;
+    uint64 value = 2;
+  }
+  uint32 id = 1;
+  repeated PACKET_STRUCT.ACCOUNT_BUFF_INFO.ExpiredInfoMapEntry expired_info_map = 2;
+}
+message KARMA_ITEM_INFO {
+  uint64 dbid = 1;
+  uint32 cid = 2;
+  bool is_lock = 3;
+  uint32 level = 4;
+  uint64 exp = 5;
+  uint32 ascend = 6;
+  uint32 transcend = 7;
+  uint32 character_cid = 8;
+  bool is_new = 9;
+}
+message COOK_ITEM_INFO {
+  uint32 cid = 1;
+  uint32 special_contents_buff_cid = 2;
+  uint32 special_account_buff_cid = 3;
+  uint32 cnt = 4;
+  uint64 dbid = 5;
+  bool is_new = 6;
+}
+message USER_PROFILE_INFO {
+  uint64 dbid = 1;
+  repeated uint32 account_icon_list = 2;
+  uint32 account_icon_cid = 3;
+  uint32 avatar_cid1 = 4;
+  uint32 avatar_cid2 = 5;
+  uint32 avatar_cid3 = 6;
+  int64 play_time = 7;
+  uint32 active_title_cid = 8;
+}
+message MESSAGE_INFO {
+  uint32 chat_resource_type = 1;
+  uint32 chat_resource_group_cid = 2;
+  uint32 chat_resource_cid = 3;
+  string msg = 4;
+}
+message MESSAGE_SENDER_INFO {
+  uint64 sender_dbid = 1;
+  uint32 sender_icon_cid = 2;
+  string sender_name = 3;
+  uint32 sender_advent_lv = 4;
+}
+message MESSAGE_FULL_INFO {
+  uint32 msg_type = 1;
+  PACKET_STRUCT.MESSAGE_INFO msg_data = 2;
+  PACKET_STRUCT.MESSAGE_SENDER_INFO msg_sender = 3;
+}
+message REGION_CHANNEL_INFO {
+  uint32 cid_region = 1;
+  uint32 uid_region = 2;
+  uint32 user_cnt = 3;
+  uint32 congestion_type = 4;
+}
+message CHAT_MOTION_INFO {
+  uint32 cid = 1;
+  string comment = 2;
+}
+message TEST_MULTI_MAP_INFO {
+  message DATA_MAP_VALUE_INFO {
+    repeated PACKET_STRUCT.REGION_CHANNEL_INFO data_list = 1;
+  }
+  message DataMapEntry {
+    uint32 key = 1;
+    PACKET_STRUCT.TEST_MULTI_MAP_INFO.DATA_MAP_VALUE_INFO value = 2;
+  }
+  message DATA_MAP_02_VALUE_INFO {
+    repeated PACKET_STRUCT.REGION_CHANNEL_INFO data_list = 1;
+  }
+  message DataMap02Entry {
+    uint32 key = 1;
+    PACKET_STRUCT.TEST_MULTI_MAP_INFO.DATA_MAP_02_VALUE_INFO value = 2;
+  }
+  repeated PACKET_STRUCT.TEST_MULTI_MAP_INFO.DataMapEntry data_map = 1;
+  repeated PACKET_STRUCT.TEST_MULTI_MAP_INFO.DataMap02Entry data_map_02 = 2;
+}
+message MAIL_INFO {
+  uint64 mail_uid = 1;
+  uint32 sender = 2;
+  string title = 3;
+  string contents = 4;
+  uint32 state = 5;
+  int64 send_time = 6;
+  int64 expired_time = 7;
+  repeated PACKET_STRUCT.STACKABLE_ITEM_INFO reward_list = 8;
+}
+message SHOP_CNT {
+  uint32 product_id = 1;
+  uint32 buy_cnt = 2;
+}
+message SECTION_ACTOR_INFO {
+  uint32 actor_type = 1;
+  uint64 actor_uid = 2;
+  uint32 monster_spawn_group_id = 3;
+  bool is_spawn = 4;
+}
+message SECTION_ACTOR_INFO_LIST {
+  repeated PACKET_STRUCT.SECTION_ACTOR_INFO section_actor_info_list = 1;
+}
+message CHANNEL_INFO {
+  uint32 uid = 1;
+  string ip_addr = 2;
+  uint32 port = 3;
+}
+message WAIT_ROOM_SLOT_INFO {
+  int32 room_slot_index = 1;
+  bool is_ready = 2;
+  uint32 user_state = 3;
+  PACKET_STRUCT.WAIT_ROOM_USER_INFO user_info = 4;
+  bool is_socket_closed = 5;
+}
+message WAIT_ROOM_CHARACTER_INFO {
+  uint32 character_cid = 1;
+  uint32 level = 2;
+}
+message CLIENT_BINARY_INFO {
+  uint32 data_type = 1;
+  repeated PACKET_STRUCT.BINARY binary_data_list = 2;
+}
+message NPC_INTERACTION_INFO {
+  uint32 npc_cid = 1;
+  uint32 button_id = 2;
+  uint32 interaction_value = 3;
+}
+message DYNAMIC_QUEST_COMPLETE_INFO {
+  uint32 quest_id = 1;
+  uint32 complete_cnt = 2;
+  uint32 limit_cnt = 3;
+}
+message DYNAMIC_QUEST_GROUP_INFO {
+  message CompleteMapEntry {
+    uint32 key = 1;
+    PACKET_STRUCT.DYNAMIC_QUEST_COMPLETE_INFO value = 2;
+  }
+  uint32 group_id = 1;
+  uint32 last_quest_id = 2;
+  repeated PACKET_STRUCT.DYNAMIC_QUEST_GROUP_INFO.CompleteMapEntry complete_map = 3;
+}
+message DYNAMIC_QUEST_ACTIVE_INFO {
+  uint32 quest_id = 1;
+  int32 step = 2;
+  int32 cnt = 3;
+  int32 failed_cnt = 4;
+}
+message MULTI_MISSION_INFO {
+  uint32 contents_type = 1;
+  uint32 contents_id = 2;
+  uint32 multi_mission_id = 3;
+  int32 cnt = 4;
+}
+message CHANNEL_SYNC_INFO {
+  uint64 user_dbid = 1;
+  string user_name = 2;
+  uint32 account_icon = 3;
+  uint32 adv_level = 4;
+  uint32 title_cid = 5;
+}
+message CHANNEL_USER_INFO {
+  uint64 user_dbid = 1;
+  string user_name = 2;
+  uint32 title_cid = 3;
+}
+message INGAME_NOTICE_INFO {
+  uint64 notice_uid = 1;
+  uint64 notice_start_time = 2;
+  uint32 display_type = 3;
+  uint32 interval_sec = 4;
+  uint32 notice_string_id = 5;
+  string notice_message = 6;
+}
+message INGAME_EVENT_INFO_BASE {
+  uint64 event_uid = 1;
+  uint32 event_id = 2;
+  uint64 start_time = 3;
+  uint64 end_time = 4;
+  uint64 refresh_pivot_time = 5;
+}
+message ATTENDANCE_EVENT_INFO {
+  PACKET_STRUCT.INGAME_EVENT_INFO_BASE event_info = 1;
+  uint32 attendance_count = 2;
+  uint32 rewarded_count = 3;
+}
+message LEVEL_REACH_EVENT_INFO {
+  PACKET_STRUCT.INGAME_EVENT_INFO_BASE event_info = 1;
+  uint32 rewarded_count = 2;
+}
+message QUEST_REACH_EVENT_INFO {
+  PACKET_STRUCT.INGAME_EVENT_INFO_BASE event_info = 1;
+  repeated PACKET_STRUCT.SWITCH_INFO rewarded_switch_list = 2;
+}
+message SHOP_EVENT_INFO {
+  PACKET_STRUCT.INGAME_EVENT_INFO_BASE event_info = 1;
+  uint32 shop_id = 2;
+  repeated PACKET_STRUCT.SHOP_CNT buy_list = 3;
+}
+message DROP_EVENT_INFO {
+  PACKET_STRUCT.INGAME_EVENT_INFO_BASE event_info = 1;
+}
+message CONTENTS_BOOST_EVENT_INFO {
+  PACKET_STRUCT.INGAME_EVENT_INFO_BASE event_info = 1;
+  uint32 rewarded_count = 2;
+}
+message MISSION_EVENT_MISSION_PROGRESS_INFO {
+  uint32 mission_cid = 1;
+  int32 cnt = 2;
+}
+message MISSION_EVENT_INFO {
+  PACKET_STRUCT.INGAME_EVENT_INFO_BASE event_info = 1;
+  repeated PACKET_STRUCT.MISSION_EVENT_MISSION_PROGRESS_INFO mission_progress_list = 2;
+  repeated PACKET_STRUCT.SWITCH_INFO event_rewarded_list = 3;
+}
+message PICKUP_CHARACTER_EVENT_INFO {
+  PACKET_STRUCT.INGAME_EVENT_INFO_BASE event_info = 1;
+  repeated PACKET_STRUCT.MISSION_EVENT_MISSION_PROGRESS_INFO mission_progress_list = 2;
+  repeated PACKET_STRUCT.SWITCH_INFO event_rewarded_list = 3;
+}
+message MERCENARY_DAILY_MISSION_INFO {
+  uint32 mission_id = 1;
+  int32 cnt = 2;
+  bool is_reward_acq = 3;
+}
+message MERCENARY_INFO {
+  message TraineeMissionMapEntry {
+    uint32 key = 1;
+    int32 value = 2;
+  }
+  int32 daily_reward_acq_step = 1;
+  repeated PACKET_STRUCT.MERCENARY_DAILY_MISSION_INFO daily_mission_list = 2;
+  repeated PACKET_STRUCT.MERCENARY_INFO.TraineeMissionMapEntry trainee_mission_map = 3;
+  repeated PACKET_STRUCT.SWITCH_INFO trainee_mission_reward_switch_list = 4;
+  repeated PACKET_STRUCT.SWITCH_INFO trainee_group_reward_switch_list = 5;
+}
+message USER_BLOCK_INFO {
+  uint32 uid = 1;
+  uint32 type = 2;
+  int64 start_time = 3;
+  int64 end_time = 4;
+}
+message PASS_INFO {
+  uint32 pass_id = 1;
+  int32 free_step = 2;
+  int32 paid_step = 3;
+  int32 exp = 4;
+}
+message VEHICLE_ACQUIRE_MISSION_INFO {
+  uint32 cid = 1;
+  bool is_acquired = 2;
+  uint32 mission_progress = 3;
+}
+message CRACK_DUNGEON_INFO {
+  uint32 dungeon_id = 1;
+  uint32 dungeon_difficulty = 2;
+}
+message TRIAL_TOWER_FLOOR_INFO {
+  uint32 floor_num = 1;
+  bool star1 = 2;
+  bool star2 = 3;
+  bool star3 = 4;
+}
+message MOCAA_UNCONSUMED_ITEM {
+  string order_id = 1;
+  string receipt_data = 2;
+  string world_id = 3;
+  string character_id = 4;
+  string store_type = 5;
+  bool is_promotion = 6;
+  string transaction_id = 7;
+  int32 product_no = 8;
+  string product_id = 9;
+  string product_type = 10;
+  string product_name = 11;
+  string product_currency = 12;
+  float product_price = 13;
+  string developer_payload = 14;
+  bool is_grant_point = 15;
+  float sale_price = 16;
+  float point_amount = 17;
+}
+message MOCAA_UNCONSUMED_LIST_RES {
+  int32 return_code = 1;
+  string memo = 2;
+  int32 total_count = 3;
+  repeated PACKET_STRUCT.MOCAA_UNCONSUMED_ITEM items = 4;
+}
+message STORAGE_INFO {
+  uint64 storage_uid = 1;
+  uint32 state = 2;
+  int64 send_time = 3;
+  int64 expired_time = 4;
+  uint32 storage_type = 5;
+  string json_data = 6;
+}
+message BM_STORAGE_INFO {
+  string tid = 1;
+  uint32 state = 2;
+  int64 send_time = 3;
+  uint32 goods_id = 4;
+}
+message STORAGE_JSON {
+  message ItemMapEntry {
+    uint32 key = 1;
+    uint32 value = 2;
+  }
+  repeated PACKET_STRUCT.STORAGE_JSON.ItemMapEntry item_map = 1;
+  uint32 contents = 2;
+  string approval = 3;
+  string coupon = 4;
+}
+message BM_GOODS_INFO {
+  uint32 goods_id = 1;
+  uint32 display_type = 2;
+  int64 start_time = 3;
+  int64 end_time = 4;
+}
+message FIELD_STATUE_CHARGE_INFO {
+  uint32 complete_count = 1;
+  uint32 cur_heal_count = 2;
+  int64 next_charge_utc_sec = 3;
+}
+message CHANNEL_ACTION_INFO {
+  uint32 actor_cid = 1;
+  uint32 vehicle_cid = 2;
+  bool is_ride = 3;
+  PACKET_STRUCT.VECTOR position = 4;
+  int32 rotation = 5;
+  uint32 action_state_type = 6;
+  uint32 action_index = 7;
+  uint32 action_ext_type = 8;
+  uint32 ext_uint32 = 9;
+  uint32 costume_cid = 10;
+  uint32 costume_weapon_cid = 11;
+}
+message MAIL_ID_INFO {
+  uint64 uid = 1;
+  bool is_storage = 2;
+}
+message ACHIEVEMENT_GROUP_COUNT_INFO {
+  uint32 group_id = 1;
+  int32 group_count = 2;
+}
+message ACHIEVEMENT_CATEGORY_CURRENT_STEP_INFO {
+  uint32 category_id = 1;
+  uint32 current_step = 2;
+  int64 category_point = 3;
+}
+message ACHIEVEMENT_GROUP_CURRENT_STEP_INFO {
+  uint32 group_id = 1;
+  uint32 current_step = 2;
+}
+message ACHIEVEMENT_GROUP_REWARD_INFO {
+  uint32 group_id = 1;
+  uint32 step = 2;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_info_list = 3;
+}
+message WORLD_COMPLETE_GROUP_COUNT_INFO {
+  message CompleteMissionCountMapEntry {
+    uint32 key = 1;
+    uint32 value = 2;
+  }
+  repeated PACKET_STRUCT.WORLD_COMPLETE_GROUP_COUNT_INFO.CompleteMissionCountMapEntry complete_mission_count_map = 1;
+}
+message COSTUME_ITEM_INFO {
+  uint64 dbid = 1;
+  uint32 cid = 2;
+  uint32 equip_type = 3;
+  uint64 created_time = 4;
+  bool parts_on = 5;
+  bool is_new = 6;
+}

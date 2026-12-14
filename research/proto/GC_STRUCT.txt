@@ -1,0 +1,20 @@
+// GC_STRUCT.proto (368 bytes) package GC_STRUCT
+message CONTENTS_OPEN_EFFECT {
+  repeated uint32 NeedToPlayEffect = 1;
+}
+message ACQUIRED_ITEM_INFO {
+  repeated uint32 AcquiredItemInfo = 1;
+}
+message GSTAR_DUNGEON_LOG {
+  uint64 Dungeon_ID = 1;
+  uint32 WayPoint_Step = 2;
+}
+message EQUIP_PRESET_INFO {
+  uint64 Preset_Index = 1;
+  string Preset_Name = 2;
+  uint64 Preset_head = 3;
+  uint64 Preset_chest = 4;
+  uint64 Preset_leg = 5;
+  uint64 Preset_hand = 6;
+  uint64 Preset_foot = 7;
+}

@@ -1,0 +1,1323 @@
+// WSPACKET.proto (42657 bytes) package WSPACKET
+enum WS2GC_PACKET_TYPE {WS2GC_PROTO3_MIN=0, WS2GC_MIN=3001, PONG_RES=3002, PACKET_VERSION_RES=3003, LOGIN_RES=3004, START_GAME_RES=3005, LOG_OUT_RES=3006, SEND_SYS_CMD_RES=3007, SYS_CMD_ADDITIONAL_INFO_NTY=3008, SEND_MSG_NTY=3009, EDIT_MSG_MACRO_RES=3010, EDIT_MSG_FAVORITE_RES=3011, DELETE_MSG_FAVORITE_RES=3012, EDIT_MSG_MOTION_STRING_RES=3013, DELETE_MSG_MOTION_STRING_RES=3014, DO_ACTION_NTY=3015, FAILED_ACTION_NTY=3016, DELETE_USER_NTY=3017, LOGOUT_USER_NTY=3018, ACTION_FAILED_NTY=3019, SEND_USER_DATA=3020, SEND_NPC_DATA=3021, HEARTBEAT_RES=3022, CHANNEL_LIST_RES=3023, TELEPORT_RES=3024, ACCEPT_QUEST_RES=3025, ACCEPT_QUEST_NTY=3026, UPDATE_QUEST_STEP_NTY=3027, COMPLETE_QUEST_NTY=3028, GIVE_UP_QUEST_RES=3029, RESET_RANDOM_REQUEST_COMPLETE_CNT_RES=3030, RESET_ACCEPTABLE_RANDOM_REQUEST_LIST_RES=3031, RESET_ACCEPTABLE_RANDOM_REQUEST_LIST_NTY=3032, RESET_ACCEPTABLE_INFLUENCE_REQUEST_LIST_NTY=3033, QUEST_RECORD_REWARD_RES=3034, GIVE_REPUTATION_REWARD_RES=3035, CHANGE_REPUTATION_DATA_NTY=3036, UPDATE_STACKABLE_ITEM_NTY=3037, UPDATE_EQUIPMENT_ITEM_NTY=3038, UPDATE_KARMA_ITEM_NTY=3039, UPDATE_GEM_ITEM_NTY=3040, CHARACTER_ADD_EXP_RES=3041, EQUIP_ITEM_RES=3042, UNEQUIP_ITEM_RES=3043, UPDATE_EQUIPSLOT_NTY=3044, UPDATE_CURRENCY_NTY=3045, ADD_CHARACTER_DATA_NTY=3046, UPDATE_CHARACTER_DATA_NTY=3047, UPDATE_STATUS_DATA_NTY=3048, UPDATE_STATUS_VALUE_NTY=3049, ASCEND_RES=3050, TRANSCEND_RES=3051, SNAPSHOT_INTERVAL_NTY=3052, TEAM_INFO_RES=3053, SELECT_TEAM_PAGE_RES=3054, UPDATE_TEAM_PAGE_SLOT_RES=3055, CHANGE_CHARACTER_NTY=3056, RANDOM_STATE_LIST_RES=3057, VERIFY_RANDOM_VALUE_RES=3058, UPDATE_ADV_STATUS_NTY=3059, READ_ADV_GRADE_REWARD_STEP_RES=3060, READ_ADV_LEVEL_REWARD_STEP_RANGE_RES=3061, GIVE_ADV_LEVEL_REWARD_RES=3062, GIVE_ADV_GRADE_REWARD_RES=3063, ITEM_DROP_NTY=3064, PICK_UP_ITEM_RES=3065, UPDATE_QUICK_SLOT_INFO_NTY=3066, SUMMON_RES=3067, RIDE_VEHICLE_NTY=3068, GET_OFF_VEHICLE_NTY=3069, VEHICLE_ACTION_END_RES=3070, UPDATE_VEHICLE_MAX_STAMINA_NTY=3071, SEND_STAMINA_DATA=3072, CHANGE_TO_SCENARIO_TEAM_RES=3073, CHANGE_TO_ORIGIN_TEAM_RES=3074, GET_NEW_VEHICLE_NTY=3075, SOLDIER_GRADE_REWARD_RES=3076, SOLDIER_GRADE_MISSION_REWARD_RES=3077, SOLDIER_GRADE_MISSION_UPDATE_NTY=3078, SOLDIER_GRADE_MISSION_ADD_NTY=3079, RESPAWN_FOR_SURVIVE_SWIM_NTY=3080, UPDATE_ADVENTURE_BOOK_MISSION_NTY=3081, UPDATE_ADVENTURE_BOOK_POINT_NTY=3082, ADVENTURE_BOOK_REWARD_RES=3083, MAP_MEMO_INSERT_RES=3084, MAP_MEMO_UPDATE_RES=3085, MAP_MEMO_DELETE_RES=3086, WAY_POINT_REGIST_RES=3087, RESET_SCHEDULE_NTY=3088, UNEXPECTED_MISSION_RESET_NTY=3089, UNEXPECTED_MISSION_START_RES=3090, UNEXPECTED_MISSION_FAIL_NTY=3091, UNEXPECTED_MISSION_SUCCESS_NTY=3092, WORLD_CRACK_CREATE_NTY=3093, WORLD_CRACK_COMPLETE_RES=3094, UPDATE_ADV_DIFFICULTY_RES=3095, UPDATE_PLAY_CONTENTS_COUNT_NTY=3096, ENABLE_PROP_CONTENTS_REWARD_NTY=3097, OPEN_PROP_CONTENTS_REWARD_RES=3098, DISABLE_PROP_CONTENTS_REWARD_NTY=3099, DUNGEON_TOUCH_ACTIVE_RES=3100, DUNGEON_ACTIVE_NTY=3101, MATCHING_START_RES=3102, MATCHING_WAITROOM_COMMAND_NTY=3103, MATCHING_WAITROOM_ADD_MEMBER_NTY=3104, MATCHING_WAITROOM_TEAM_SETTING_NTY=3105, MATCHING_LEAVE_NTY=3106, DUNGEON_GAME_LOADING_NTY=3107, DUNGEON_GAME_CONNECT_NTY=3108, DUNGEON_GAME_END_NTY=3109, DUNGEON_LEAVE_RES=3110, SKILL_GROWTH_LEVEL_UP_RES=3111, ITEM_LOCK_RES=3112, EQUIPMENT_ADD_EXP_RES=3113, EQUIPMENT_DISASSEMBLY_RES=3114, EQUIPMENT_OPTION_REROLL_RES=3115, KARMA_ADD_EXP_RES=3116, KARMA_DISASSEMBLY_RES=3117, KARMA_ASCEND_RES=3118, KARMA_TRANSCEND_RES=3119, COOKING_RES=3120, UPDATE_COOK_ITEM_NTY=3121, CREATE_EXPIRED_INFO_NTY=3122, DELETE_EXPIRED_INFO_NTY=3123, CREATE_CONTENTS_BUFF_NTY=3124, DELETE_CONTENTS_BUFF_NTY=3125, CREATE_ACCOUNT_BUFF_NTY=3126, DELETE_ACCOUNT_BUFF_NTY=3127, MISSION_START_RES=3128, MISSION_UPDATE_NTY=3129, MISSION_COMPLITE_NTY=3130, MISSION_FAILED_RES=3131, SET_USER_PROFILE_RES=3132, ADD_ACCOUNT_ICON_NTY=3133, UPDATE_PLAY_POINT_NTY=3134, UPDATE_SUB_PLAY_POINT_NTY=3135, UPDATE_PURCHASE_PLAY_POINT_BY_CASH_CNT_NTY=3136, CHARGE_PLAY_POINT_BY_ITEM_RES=3137, OPEN_GEM_SOCKET_RES=3138, EQUIP_GEM_RES=3139, GEM_COMPOSE_RES=3140, FIELD_STATUE_PICKUP_RES=3141, FIELD_STATUE_DROP_RES=3142, FIELD_STATUE_REWARD_NTY=3143, FIELD_STATUE_USE_RES=3144, FIELD_STATUE_CHARGE_NTY=3145, QUEST_TRACKING_RES=3146, RECONNECT_DEDICATED_RES=3147, MATCH_FAILED_NTY=3148, REFRESH_TEAM_HP_NTY=3149, MAIL_NEW_NTY=3150, STORAGE_NEW_NTY=3151, MAIL_STATE_UPDATE_RES=3152, NPCSHOP_BUY_CNT_RES=3153, NPCSHOP_BUY_RES=3154, SECTION_ACTOR_INFO_NTY=3155, ENTER_NEW_SECTION_RES=3156, SECTION_ACTOR_SPAWN_RES=3157, SECTION_ACTOR_DELETED_RES=3158, DELETE_ITEM_RES=3159, MATCHING_CANCEL_RES=3160, UPDATE_WAITROOM_READY_RES=3161, MATCH_REQUEST_WAITROOM_RES=3162, UPDATE_TEAM_PAGE_RES=3163, ENTER_CHANNEL_RES=3164, UPDATE_TEAM_PAGE_NTY=3165, TREASURE_BOX_RELEASED_NTY=3166, GET_CLIENT_BINARY_DATA_RES=3167, SET_CLIENT_BINARY_DATA_RES=3168, CRAFT_EQUIPMENT_RES=3169, CRAFT_MATERIAL_RES=3170, DYNAMIC_QUEST_GROUP_DATA_RES=3171, DYNAMIC_QUEST_ACCEPT_RES=3172, MULTI_MISSION_START_NTY=3173, MULTI_MISSION_UPDATE_NTY=3174, UPDATE_WAITROOM_STATE_RES=3175, WAITROOM_UPDATE_INFO_NTY=3176, FAILED_MOVE_TO_SOLO_DUNGEON_NTY=3177, ITEM_BOX_OPEN_RES=3178, REGISTER_TREASURE_BOX_MAP_RES=3179, UNREGISTER_TREASURE_BOX_MAP_RES=3180, SET_NICKNAME_RES=3181, MISSION_REWARD_RES=3182, MERCENARY_DAILY_POINT_REWARD_RES=3183, MERCENARY_TRAINEE_GROUP_REWARD_RES=3184, DELETE_COOK_ITEM_RES=3185, INGAME_NOTICE_NTY=3186, INGAME_NOTICE_EXPIRED=3187, INGAME_EVENT_NTY=3188, INGAME_EVENT_END=3189, INGAME_EVENT_REWARD_RES=3190, ATTENDANCE_EVENT_NTY=3191, CRACK_DUNGEON_EVENT_NTY=3192, LEVEL_REACH_EVENT_NTY=3193, QUEST_REACH_EVENT_NTY=3194, SHOP_EVENT_NTY=3195, SHOP_EVENT_BUY_RES=3196, DROP_EVENT_NTY=3197, MISSION_EVENT_NTY=3198, MISSION_EVENT_MISSION_UPDATE_NTY=3199, PICKUP_CHARACTER_EVENT_NTY=3200, PICKUP_CHARACTER_EVENT_MISSION_UPDATE_NTY=3201, CONTENTS_BOOST_EVENT_NTY=3202, REMINISCENCE_REWARD_RES=3203, EPISODE_REWARD_RES=3204, CONNECTION_CLOSED_BY_SYSTEM_NTY=3205, MERCENARY_DAILY_MISSION_REWARD_RES=3206, MERCENARY_TRAINEE_MISSION_REWARD_RES=3207, SEND_MSG_RES=3208, UPDATE_USER_BLOCK_INFO_NTY=3209, RECONNECT_RES=3210, RECON_TOKEN_REQ=3211, BM_SHOP_PURCHASE_RES=3212, BM_SHOP_RESET_NTY=3213, BM_SHOP_UPDATE_GOODS_DATA_NTY=3214, CASH_EXCHANGE_RES=3215, PASS_PAID_ACTIVE_NTY=3216, PASS_LV_PURCHASE_RES=3217, PASS_REWARD_RES=3218, PASS_EXP_UPDATE_NTY=3219, ACQUIRE_VEHICLE_RES=3220, CRACK_DUNGEON_ACTIVATE_NTY=3221, CRACK_DUNGEON_DEACTIVATE_NTY=3222, CRACK_DUNGEON_INTERACT_RES=3223, CRACK_DUNGEON_ENTER_RES=3224, CRACK_DUNGEON_ENTER_NEXT_ROUND_RES=3225, CRACK_DUNGEON_COMPLETE_RES=3226, CRACK_DUNGEON_EXIT_RES=3227, CRACK_DUNGEON_RETRY_RES=3228, GET_TRIAL_TOWER_INFO_RES=3229, TRIAL_TOWER_START_RES=3230, TRIAL_TOWER_STAR_REWARD_RES=3231, TRIAL_TOWER_ENTER_RES=3232, TRIAL_TOWER_COMPLETE_RES=3233, TRIAL_TOWER_LEAVE_RES=3234, TRIAL_TOWER_RETRY_RES=3235, STORAGE_BM_NEW_NTY=3236, STORAGE_BM_STATE_UPDATE_RES=3237, ENTER_WAITROOM_BY_INVITE_CODE_RES=3238, UPDATE_SUBSCRIPTION_NTY=3239, BM_SHOP_CHECK_UNCONSUMED_RES=3240, COUPON_CHECK_UNCONSUMED_RES=3241, CHEAT_TIME_MODIFY_NTY=3242, PROTECTED_HEARTBEAT_NTY=3243, CONTENTS_ONOFF_NTY=3244, WEB_EVENT_REWARD_RES=3245, WAITROOM_KICK_USER_RES=3246, WAITROOM_YOU_KICKED_NTY=3247, WAITROOM_USER_KICKED_NTY=3248, WAITROOM_RELOAD_INFO_NTY=3249, TITLE_CHANGE_RES=3250, TITLE_ADD_NTY=3251, ACHIEVEMENT_GROUP_UPDATE_COUNT_NTY=3252, ACHIEVEMENT_CATEGORY_REWARD_RES=3253, ACHIEVEMENT_GROUP_REWARD_RES=3254, WORLD_COMPLETE_GROUP_COUNT_NTY=3255, WORLD_COMPLETE_GROUP_REWARD_RES=3256, UPDATE_ACCOUNT_STATUS_DATA_NTY=3257, QUICK_MATCH_RES=3258, QUICK_MATCH_CANCEL_RES=3259, DRESSED_COSTUME_RES=3260, UNDRESSED_COSTUME_RES=3261, GET_NEW_COSTUME_NTY=3262, TELEPORT_COMPLETED_RES=3263, QUEST_SEQUENCE_RES=3264, WS2GC_MAX=3265}
+message WS2GC_PONG_RES {
+  message PongInfoMapEntry {
+    int32 key = 1;
+    PACKET_STRUCT.PINGPONG_INFO value = 2;
+  }
+  DS_ERROR.EDS_ERR ret = 1;
+  int32 pong_int = 2;
+  float pong_float = 3;
+  string pong_string = 4;
+  PACKET_STRUCT.PINGPONG_INFO pong_info = 5;
+  repeated PACKET_STRUCT.PINGPONG_INFO pong_info_list = 6;
+  repeated WSPACKET.WS2GC_PONG_RES.PongInfoMapEntry pong_info_map = 7;
+}
+message WS2GC_PACKET_VERSION_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint64 gc2ws_version = 2;
+  uint64 ws2gc_version = 3;
+}
+message WS2GC_LOGIN_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  PACKET_STRUCT.SERVICE_INFO service_data = 2;
+}
+message WS2GC_START_GAME_RES {
+  message QuestRecordRewardEntry {
+    uint32 key = 1;
+    uint32 value = 2;
+  }
+  message ChatMacroMapEntry {
+    uint32 key = 1;
+    string value = 2;
+  }
+  message ChatFavoriteEmoticonMapEntry {
+    uint32 key = 1;
+    uint64 value = 2;
+  }
+  message CHAT_FAVORITE_MOTION_MAP_VALUE_INFO {
+    repeated PACKET_STRUCT.CHAT_MOTION_INFO data_list = 1;
+  }
+  message ChatFavoriteMotionMapEntry {
+    uint32 key = 1;
+    WSPACKET.WS2GC_START_GAME_RES.CHAT_FAVORITE_MOTION_MAP_VALUE_INFO value = 2;
+  }
+  message BmShopBuyCntEntry {
+    uint32 key = 1;
+    uint32 value = 2;
+  }
+  message SubscriptionMapEntry {
+    uint32 key = 1;
+    int64 value = 2;
+  }
+  message WorldCompleteCountMapEntry {
+    uint32 key = 1;
+    PACKET_STRUCT.WORLD_COMPLETE_GROUP_COUNT_INFO value = 2;
+  }
+  message AccountCategoryStatusPropertyMapEntry {
+    uint32 key = 1;
+    PACKET_STRUCT.STATUS_PROPERTY_INFO value = 2;
+  }
+  DS_ERROR.EDS_ERR ret = 1;
+  PACKET_STRUCT.USER_LOGIN_INFO user_login_data = 2;
+  PACKET_STRUCT.ACTOR_INFO actor_data = 3;
+  repeated PACKET_STRUCT.CHARACTER_INFO character_data_list = 4;
+  PACKET_STRUCT.INVENTORY_INFO inventory_data = 5;
+  repeated PACKET_STRUCT.COMPLETED_QUEST_INFO completed_quest_data_list = 6;
+  repeated PACKET_STRUCT.QUEST_STEP_INFO quest_step_data_list = 7;
+  repeated PACKET_STRUCT.REQUEST_INFO acceptable_random_request_list = 8;
+  repeated PACKET_STRUCT.REQUEST_INFO acceptable_influence_request_list = 9;
+  repeated PACKET_STRUCT.WORLD_REPUTATION_INFO world_reputation_data_list = 10;
+  PACKET_STRUCT.REGION_INFO region_data = 11;
+  PACKET_STRUCT.TEAM_INFO team_data = 12;
+  PACKET_STRUCT.ADVENT_INFO advent_data = 13;
+  bool is_advent_red_dot = 14;
+  PACKET_STRUCT.USER_PROFILE_INFO user_profile_data = 15;
+  string user_about = 16;
+  repeated PACKET_STRUCT.QUICK_SLOT_INFO quick_slot_data_list = 17;
+  PACKET_STRUCT.ACTIVE_DUNGEON_INFO active_dungeon_data = 18;
+  repeated PACKET_STRUCT.USER_INSTANCE_REGION_INFO user_instance_region_info_list = 19;
+  repeated PACKET_STRUCT.SUMMON_CNT summon_cnt_list = 20;
+  PACKET_STRUCT.VEHICLE_STAMINA vehicle_stamina = 21;
+  PACKET_STRUCT.STAMINA_INFO stamina_data = 22;
+  PACKET_STRUCT.STAMINA_TOTAL_INFO stamina_total_data = 23;
+  repeated PACKET_STRUCT.MAP_MEMO_INFO map_memo_list = 24;
+  repeated PACKET_STRUCT.SWITCH_INFO switch_data_list = 25;
+  repeated PACKET_STRUCT.SWITCH_TIMER_INFO switch_timer_list = 26;
+  repeated PACKET_STRUCT.TREASURE_BOX_INFO treasure_box_list = 27;
+  uint32 active_crack_id = 28;
+  repeated PACKET_STRUCT.CONTENTS_PLAYCOUNT_INFO contents_playcount_info_list = 29;
+  repeated PACKET_STRUCT.ITEM_DROP_INFO drop_item_list = 30;
+  repeated WSPACKET.WS2GC_START_GAME_RES.QuestRecordRewardEntry quest_record_reward = 31;
+  repeated PACKET_STRUCT.SWITCH_INFO minigame_switch_list = 32;
+  repeated WSPACKET.WS2GC_START_GAME_RES.ChatMacroMapEntry chat_macro_map = 33;
+  repeated WSPACKET.WS2GC_START_GAME_RES.ChatFavoriteEmoticonMapEntry chat_favorite_emoticon_map = 34;
+  repeated WSPACKET.WS2GC_START_GAME_RES.ChatFavoriteMotionMapEntry chat_favorite_motion_map = 35;
+  repeated PACKET_STRUCT.MESSAGE_INFO chat_motion_string_list = 36;
+  repeated PACKET_STRUCT.SWITCH_INFO field_statue_switch_list = 37;
+  PACKET_STRUCT.FIELD_STATUE_CHARGE_INFO field_statue_charge_info = 38;
+  repeated uint32 quest_tracking_list = 39;
+  bool is_go_to_dedicated = 40;
+  repeated PACKET_STRUCT.MAIL_INFO mail_list = 41;
+  repeated PACKET_STRUCT.STORAGE_INFO storage_list = 42;
+  repeated PACKET_STRUCT.BM_STORAGE_INFO bm_storage_list = 43;
+  repeated PACKET_STRUCT.CLIENT_BINARY_INFO client_binary_info_list = 44;
+  repeated PACKET_STRUCT.DYNAMIC_QUEST_ACTIVE_INFO dynamic_quest_active_data_list = 45;
+  repeated PACKET_STRUCT.MULTI_MISSION_INFO multi_mission_list = 46;
+  int64 nickname_cooltime = 47;
+  PACKET_STRUCT.MERCENARY_INFO mercenary_data = 48;
+  repeated PACKET_STRUCT.SWITCH_INFO reminiscence_switch_list = 49;
+  repeated PACKET_STRUCT.SWITCH_INFO episode_switch_list = 50;
+  repeated PACKET_STRUCT.USER_BLOCK_INFO block_info_list = 51;
+  repeated PACKET_STRUCT.ACCOUNT_BUFF_INFO account_buff_list = 52;
+  repeated PACKET_STRUCT.BM_GOODS_INFO bm_goods_update_list = 53;
+  repeated WSPACKET.WS2GC_START_GAME_RES.BmShopBuyCntEntry bm_shop_buy_cnt = 54;
+  PACKET_STRUCT.PASS_INFO pass_info = 55;
+  repeated WSPACKET.WS2GC_START_GAME_RES.SubscriptionMapEntry subscription_map = 56;
+  repeated PACKET_STRUCT.VEHICLE_ACQUIRE_MISSION_INFO vehicle_mission_info_list = 57;
+  repeated PACKET_STRUCT.SWITCH_INFO unexpected_mission_place_complate_switch_list = 58;
+  repeated PACKET_STRUCT.SWITCH_INFO unexpected_mission_place_first_switch_list = 59;
+  repeated PACKET_STRUCT.SWITCH_INFO karma_collection_switch_list = 60;
+  repeated uint32 contents_off_list = 61;
+  repeated PACKET_STRUCT.SWITCH_INFO title_switch_list = 62;
+  repeated PACKET_STRUCT.ACHIEVEMENT_GROUP_COUNT_INFO achievement_group_count_list = 63;
+  repeated PACKET_STRUCT.ACHIEVEMENT_CATEGORY_CURRENT_STEP_INFO achievement_category_step_list = 64;
+  repeated PACKET_STRUCT.ACHIEVEMENT_GROUP_CURRENT_STEP_INFO achievement_group_step_list = 65;
+  repeated uint32 world_complete_received_reward_list = 66;
+  repeated WSPACKET.WS2GC_START_GAME_RES.WorldCompleteCountMapEntry world_complete_count_map = 67;
+  repeated WSPACKET.WS2GC_START_GAME_RES.AccountCategoryStatusPropertyMapEntry account_category_status_property_map = 68;
+  bool is_in_waitroom = 69;
+}
+message WS2GC_LOG_OUT_RES {
+}
+message WS2GC_SEND_SYS_CMD_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  string cmd = 2;
+}
+message WS2GC_SYS_CMD_ADDITIONAL_INFO_NTY {
+  int32 int_info = 1;
+  float float_info = 2;
+  string string_info = 3;
+}
+message WS2GC_SEND_MSG_NTY {
+  uint32 msg_type = 1;
+  PACKET_STRUCT.MESSAGE_INFO msg_data = 2;
+  PACKET_STRUCT.MESSAGE_SENDER_INFO msg_sender = 3;
+}
+message WS2GC_EDIT_MSG_MACRO_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 macro_no = 2;
+}
+message WS2GC_EDIT_MSG_FAVORITE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  PACKET_STRUCT.MESSAGE_INFO msg_data = 2;
+}
+message WS2GC_DELETE_MSG_FAVORITE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  PACKET_STRUCT.MESSAGE_INFO msg_data = 2;
+}
+message WS2GC_EDIT_MSG_MOTION_STRING_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  PACKET_STRUCT.MESSAGE_INFO msg_data = 2;
+}
+message WS2GC_DELETE_MSG_MOTION_STRING_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  PACKET_STRUCT.MESSAGE_INFO msg_data = 2;
+}
+message WS2GC_DO_ACTION_NTY {
+  uint64 actor_dbid = 1;
+  PACKET_STRUCT.ACTION_INFO action_data = 2;
+}
+message WS2GC_FAILED_ACTION_NTY {
+  DS_ERROR.EDS_ERR ret = 1;
+  PACKET_STRUCT.ACTION_INFO action_data = 2;
+}
+message WS2GC_DELETE_USER_NTY {
+  uint64 dbid = 1;
+  bool is_out_sight = 2;
+}
+message WS2GC_LOGOUT_USER_NTY {
+  uint64 dbid = 1;
+}
+message WS2GC_ACTION_FAILED_NTY {
+  int32 action_type = 1;
+  int32 reason = 2;
+}
+message WS2GC_SEND_USER_DATA {
+  PACKET_STRUCT.USER_INFO user_data = 1;
+}
+message WS2GC_SEND_NPC_DATA {
+  PACKET_STRUCT.NPC_INFO npc_data = 1;
+}
+message WS2GC_HEARTBEAT_RES {
+  int64 utc_time = 1;
+  PACKET_STRUCT.TIME game_time = 2;
+  int64 client_time = 3;
+}
+message WS2GC_CHANNEL_LIST_RES {
+  message ChannelUserCntMapEntry {
+    uint32 key = 1;
+    uint32 value = 2;
+  }
+  uint32 language_code = 1;
+  uint32 world_id = 2;
+  uint32 channel_max_cnt = 3;
+  repeated WSPACKET.WS2GC_CHANNEL_LIST_RES.ChannelUserCntMapEntry channel_user_cnt_map = 4;
+}
+message WS2GC_TELEPORT_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 teleport_type = 2;
+  PACKET_STRUCT.REGION_INFO region_data = 3;
+}
+message WS2GC_ACCEPT_QUEST_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 quest_cid = 2;
+  PACKET_STRUCT.REQUEST_CNT_INFO request_cnt_info = 3;
+  bool use_tracking = 4;
+}
+message WS2GC_ACCEPT_QUEST_NTY {
+  uint32 quest_cid = 1;
+  bool use_tracking = 2;
+}
+message WS2GC_UPDATE_QUEST_STEP_NTY {
+  PACKET_STRUCT.QUEST_STEP_INFO quest_data = 1;
+}
+message WS2GC_COMPLETE_QUEST_NTY {
+  uint32 quest_cid = 1;
+  PACKET_STRUCT.REQUEST_CNT_INFO request_cnt_info = 2;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_info_list = 3;
+}
+message WS2GC_GIVE_UP_QUEST_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 quest_cid = 2;
+  PACKET_STRUCT.REQUEST_CNT_INFO request_cnt_info = 3;
+}
+message WS2GC_RESET_RANDOM_REQUEST_COMPLETE_CNT_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 free_reset_cnt = 2;
+}
+message WS2GC_RESET_ACCEPTABLE_RANDOM_REQUEST_LIST_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_RESET_ACCEPTABLE_RANDOM_REQUEST_LIST_NTY {
+  uint32 request_reset_type = 1;
+  repeated PACKET_STRUCT.REQUEST_INFO acceptable_random_request_list = 2;
+}
+message WS2GC_RESET_ACCEPTABLE_INFLUENCE_REQUEST_LIST_NTY {
+  uint32 request_reset_type = 1;
+  repeated PACKET_STRUCT.REQUEST_INFO acceptable_influence_request_list = 2;
+}
+message WS2GC_QUEST_RECORD_REWARD_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 card_group = 2;
+  uint32 card_id = 3;
+  uint32 reward_order = 4;
+  repeated PACKET_STRUCT.STACKABLE_ITEM_INFO item_reward_list = 5;
+}
+message WS2GC_GIVE_REPUTATION_REWARD_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 influence_id = 2;
+  uint32 pay_level = 3;
+}
+message WS2GC_CHANGE_REPUTATION_DATA_NTY {
+  PACKET_STRUCT.WORLD_REPUTATION_INFO reputation_data = 1;
+}
+message WS2GC_UPDATE_STACKABLE_ITEM_NTY {
+  uint32 update_type = 1;
+  repeated PACKET_STRUCT.STACKABLE_ITEM_INFO item_data_list = 2;
+}
+message WS2GC_UPDATE_EQUIPMENT_ITEM_NTY {
+  uint32 update_type = 1;
+  uint32 status_type = 2;
+  repeated PACKET_STRUCT.EQUIPMENT_ITEM_INFO item_data_list = 3;
+}
+message WS2GC_UPDATE_KARMA_ITEM_NTY {
+  uint32 update_type = 1;
+  uint32 status_type = 2;
+  repeated PACKET_STRUCT.KARMA_ITEM_INFO item_data_list = 3;
+}
+message WS2GC_UPDATE_GEM_ITEM_NTY {
+  uint32 update_type = 1;
+  uint32 status_type = 2;
+  repeated PACKET_STRUCT.GEM_ITEM_INFO item_data_list = 3;
+}
+message WS2GC_CHARACTER_ADD_EXP_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 character_cid = 2;
+  repeated PACKET_STRUCT.ITEM_PAIR_INFO item_list = 3;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO refund_list = 4;
+}
+message WS2GC_EQUIP_ITEM_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_UNEQUIP_ITEM_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_UPDATE_EQUIPSLOT_NTY {
+  uint64 item_dbid = 1;
+  uint32 character_cid = 2;
+  uint32 character_slot_type = 3;
+}
+message WS2GC_UPDATE_CURRENCY_NTY {
+  int64 currency_id = 1;
+  int64 amount = 2;
+}
+message WS2GC_ADD_CHARACTER_DATA_NTY {
+  uint64 dbid = 1;
+  PACKET_STRUCT.CHARACTER_INFO character_data = 2;
+}
+message WS2GC_UPDATE_CHARACTER_DATA_NTY {
+  uint64 dbid = 1;
+  PACKET_STRUCT.CHARACTER_INFO character_data = 2;
+}
+message WS2GC_UPDATE_STATUS_DATA_NTY {
+  uint64 dbid = 1;
+  uint32 cid = 2;
+  PACKET_STRUCT.STATUS_INFO status_data = 3;
+}
+message WS2GC_UPDATE_STATUS_VALUE_NTY {
+  PACKET_STRUCT.STATUS_VALUE_INFO status_value_data = 1;
+}
+message WS2GC_ASCEND_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_TRANSCEND_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  bool use_replace_item = 2;
+}
+message WS2GC_SNAPSHOT_INTERVAL_NTY {
+  float interval = 1;
+}
+message WS2GC_TEAM_INFO_RES {
+  PACKET_STRUCT.TEAM_INFO team_data = 1;
+}
+message WS2GC_SELECT_TEAM_PAGE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 page = 2;
+}
+message WS2GC_UPDATE_TEAM_PAGE_SLOT_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  repeated PACKET_STRUCT.CHANGED_TEAM_PAGE_SLOT_INFO changed_team_page_slot_data_list = 2;
+}
+message WS2GC_CHANGE_CHARACTER_NTY {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint64 dbid = 2;
+  uint32 character_cid = 3;
+  uint32 vehicle_cid = 4;
+}
+message WS2GC_RANDOM_STATE_LIST_RES {
+  repeated uint32 common_random_state_list = 1;
+  repeated uint32 battle_random_state_list = 2;
+  repeated uint32 combat_condition_random_state_list = 3;
+}
+message WS2GC_VERIFY_RANDOM_VALUE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 value = 2;
+}
+message WS2GC_UPDATE_ADV_STATUS_NTY {
+  uint64 dbid = 1;
+  PACKET_STRUCT.ADVENT_INFO advent_info = 2;
+}
+message WS2GC_READ_ADV_GRADE_REWARD_STEP_RES {
+  uint32 reward_step = 1;
+}
+message WS2GC_READ_ADV_LEVEL_REWARD_STEP_RANGE_RES {
+  uint32 reward_step = 1;
+}
+message WS2GC_GIVE_ADV_LEVEL_REWARD_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 reward_step = 2;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_info_list = 3;
+}
+message WS2GC_GIVE_ADV_GRADE_REWARD_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 reward_step = 2;
+}
+message WS2GC_ITEM_DROP_NTY {
+  uint64 actor_uid = 1;
+  repeated PACKET_STRUCT.ITEM_DROP_INFO drop_item_info_list = 2;
+  uint32 table_cid = 3;
+  uint32 spawn_type = 4;
+}
+message WS2GC_PICK_UP_ITEM_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  repeated uint64 uid_list = 2;
+}
+message WS2GC_UPDATE_QUICK_SLOT_INFO_NTY {
+  DS_ERROR.EDS_ERR ret = 1;
+  int32 consumed_slot_index = 2;
+  repeated PACKET_STRUCT.QUICK_SLOT_INFO quick_slot_list = 3;
+}
+message WS2GC_SUMMON_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  PACKET_STRUCT.SUMMON_CNT summon_cnt = 2;
+  repeated PACKET_STRUCT.SUMMON_RESULT summon_result_list = 3;
+  uint32 summon_id = 4;
+}
+message WS2GC_RIDE_VEHICLE_NTY {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint64 actor_dbid = 2;
+  uint32 vehicle_cid = 3;
+  uint32 character_cid = 4;
+}
+message WS2GC_GET_OFF_VEHICLE_NTY {
+  uint64 actor_dbid = 1;
+}
+message WS2GC_VEHICLE_ACTION_END_RES {
+  int32 current_stamina = 1;
+  int64 cal_stamina_utc_sec = 2;
+}
+message WS2GC_UPDATE_VEHICLE_MAX_STAMINA_NTY {
+  int32 maxt_stamina = 1;
+}
+message WS2GC_SEND_STAMINA_DATA {
+  PACKET_STRUCT.STAMINA_INFO stamina_data = 1;
+}
+message WS2GC_CHANGE_TO_SCENARIO_TEAM_RES {
+  message ScenarioCharacterStatusInfoMapEntry {
+    uint32 key = 1;
+    PACKET_STRUCT.STATUS_INFO value = 2;
+  }
+  DS_ERROR.EDS_ERR ret = 1;
+  repeated WSPACKET.WS2GC_CHANGE_TO_SCENARIO_TEAM_RES.ScenarioCharacterStatusInfoMapEntry scenario_character_status_info_map = 2;
+}
+message WS2GC_CHANGE_TO_ORIGIN_TEAM_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 origin_selected_character_cid = 2;
+  uint32 origin_selected_team_page_id = 3;
+}
+message WS2GC_GET_NEW_VEHICLE_NTY {
+  uint64 vehicle_dbid = 1;
+  uint32 vehicle_cid = 2;
+  bool is_new = 3;
+}
+message WS2GC_SOLDIER_GRADE_REWARD_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 character_cid = 2;
+  uint32 soldier_grade = 3;
+  uint32 reward_stat_type = 4;
+  float reward_stat_value = 5;
+  uint32 reward_item_cid = 6;
+  uint32 reward_item_cnt = 7;
+}
+message WS2GC_SOLDIER_GRADE_MISSION_REWARD_RES {
+  message RewardItemMapEntry {
+    uint32 key = 1;
+    uint32 value = 2;
+  }
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 character_cid = 2;
+  uint32 current_soldier_grade_point = 3;
+  uint32 reward_soldier_grade_point = 4;
+  repeated WSPACKET.WS2GC_SOLDIER_GRADE_MISSION_REWARD_RES.RewardItemMapEntry reward_item_map = 5;
+}
+message WS2GC_SOLDIER_GRADE_MISSION_UPDATE_NTY {
+  uint32 group_id = 1;
+  uint32 step = 2;
+  uint32 cnt = 3;
+}
+message WS2GC_SOLDIER_GRADE_MISSION_ADD_NTY {
+  repeated PACKET_STRUCT.SOLDIER_GRADE_MISSION_INFO soldier_grade_mission_list = 1;
+}
+message WS2GC_RESPAWN_FOR_SURVIVE_SWIM_NTY {
+  uint32 region_cid = 1;
+  uint32 region_sub_id = 2;
+  uint32 reason_type = 3;
+  PACKET_STRUCT.VECTOR spawn_pos = 4;
+  repeated PACKET_STRUCT.TEAM_HP team_hp_list = 5;
+  uint32 selected_cid = 6;
+}
+message WS2GC_UPDATE_ADVENTURE_BOOK_MISSION_NTY {
+  uint32 table = 1;
+  uint32 id = 2;
+  uint32 world = 3;
+  uint32 cnt = 4;
+  bool complete = 5;
+  uint32 add_point = 6;
+}
+message WS2GC_UPDATE_ADVENTURE_BOOK_POINT_NTY {
+  uint32 world = 1;
+  uint32 point = 2;
+}
+message WS2GC_ADVENTURE_BOOK_REWARD_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 world = 2;
+  uint32 reward_step = 3;
+  PACKET_STRUCT.STACKABLE_ITEM_INFO reward_item = 4;
+}
+message WS2GC_MAP_MEMO_INSERT_RES {
+  uint64 memo_dbid = 1;
+  DS_ERROR.EDS_ERR ret = 2;
+}
+message WS2GC_MAP_MEMO_UPDATE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_MAP_MEMO_DELETE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_WAY_POINT_REGIST_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 waypoint_id = 2;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO item_reward_info_list = 3;
+}
+message WS2GC_RESET_SCHEDULE_NTY {
+  bool weekly = 1;
+  bool monthly = 2;
+  int64 day_reset_time = 3;
+  int64 week_reset_time = 4;
+  int64 month_reset_time = 5;
+}
+message WS2GC_UNEXPECTED_MISSION_RESET_NTY {
+}
+message WS2GC_UNEXPECTED_MISSION_START_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  PACKET_STRUCT.UNEXPECTED_MISSION_INFO unexpected_mission = 2;
+}
+message WS2GC_UNEXPECTED_MISSION_FAIL_NTY {
+  PACKET_STRUCT.UNEXPECTED_MISSION_INFO mission_info = 1;
+}
+message WS2GC_UNEXPECTED_MISSION_SUCCESS_NTY {
+  PACKET_STRUCT.UNEXPECTED_MISSION_INFO mission_info = 1;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO item_reward_info_list = 2;
+}
+message WS2GC_WORLD_CRACK_CREATE_NTY {
+  uint32 crack_cid = 1;
+}
+message WS2GC_WORLD_CRACK_COMPLETE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 crack_cid = 2;
+}
+message WS2GC_UPDATE_ADV_DIFFICULTY_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  bool is_adv_grade_change = 2;
+  uint32 cur_adv_difficulty = 3;
+  uint32 origin_adv_difficulty = 4;
+  int64 restore_adv_difficulty_utc_sec = 5;
+}
+message WS2GC_UPDATE_PLAY_CONTENTS_COUNT_NTY {
+  PACKET_STRUCT.CONTENTS_PLAYCOUNT_INFO contents_playcount_info = 1;
+}
+message WS2GC_ENABLE_PROP_CONTENTS_REWARD_NTY {
+  PACKET_STRUCT.PROP_CONTENTS_REWARD_INFO prop_contents_reward_info = 1;
+}
+message WS2GC_OPEN_PROP_CONTENTS_REWARD_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  PACKET_STRUCT.PROP_CONTENTS_REWARD_INFO prop_contents_reward_info = 2;
+}
+message WS2GC_DISABLE_PROP_CONTENTS_REWARD_NTY {
+  repeated PACKET_STRUCT.PROP_CONTENTS_REWARD_INFO prop_contents_reward_info_list = 1;
+}
+message WS2GC_DUNGEON_TOUCH_ACTIVE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_DUNGEON_ACTIVE_NTY {
+  uint32 active_dungeon_group_cid = 1;
+}
+message WS2GC_MATCHING_START_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  int32 host_slot = 2;
+  repeated PACKET_STRUCT.WAIT_ROOM_USER_INFO user_data_list = 3;
+  repeated PACKET_STRUCT.WAIT_ROOM_SLOT_INFO slot_info_list = 4;
+  uint64 user_dbid = 5;
+  bool is_private_room = 6;
+  int64 state_cool_time = 7;
+  string invite_code = 8;
+  uint32 cid = 9;
+  string match_region = 10;
+}
+message WS2GC_MATCHING_WAITROOM_COMMAND_NTY {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 command_type = 2;
+  int32 slot = 3;
+  int32 value = 4;
+}
+message WS2GC_MATCHING_WAITROOM_ADD_MEMBER_NTY {
+  PACKET_STRUCT.DEDI_USER_INFO user_data = 1;
+  PACKET_STRUCT.WAIT_ROOM_SLOT_INFO slot_info = 2;
+}
+message WS2GC_MATCHING_WAITROOM_TEAM_SETTING_NTY {
+  PACKET_STRUCT.DEDI_USER_INFO user_data = 1;
+  PACKET_STRUCT.WAIT_ROOM_SLOT_INFO slot_info = 2;
+}
+message WS2GC_MATCHING_LEAVE_NTY {
+  int32 leave_slot = 1;
+  int32 next_host_slot = 2;
+}
+message WS2GC_DUNGEON_GAME_LOADING_NTY {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 region_cid = 2;
+}
+message WS2GC_DUNGEON_GAME_CONNECT_NTY {
+  uint32 region_cid = 1;
+  uint64 user_dbid = 2;
+  string ip = 3;
+  uint32 port = 4;
+  string encrypt_key = 5;
+  string ticket = 6;
+  string net_token = 7;
+}
+message WS2GC_DUNGEON_GAME_END_NTY {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 region_cid = 2;
+  uint32 play_end_type = 3;
+  repeated PACKET_STRUCT.ITEM_DROP_INFO reward_item_info_list = 4;
+  repeated PACKET_STRUCT.ITEM_DROP_INFO drop_item_info_list = 5;
+}
+message WS2GC_DUNGEON_LEAVE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 region_cid = 2;
+  PACKET_STRUCT.VECTOR position = 3;
+  uint32 page_id = 4;
+}
+message WS2GC_SKILL_GROWTH_LEVEL_UP_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 character_id = 2;
+  uint32 type_value = 3;
+  uint32 slot_level = 4;
+}
+message WS2GC_ITEM_LOCK_RES {
+  uint64 dbid = 1;
+  bool is_lock = 2;
+  DS_ERROR.EDS_ERR ret = 3;
+}
+message WS2GC_EQUIPMENT_ADD_EXP_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint64 dbid = 2;
+  uint32 before_level = 3;
+  uint32 after_level = 4;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO refund_list = 5;
+}
+message WS2GC_EQUIPMENT_DISASSEMBLY_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  repeated PACKET_STRUCT.ITEM_PAIR_INFO item_reward_info_list = 2;
+}
+message WS2GC_EQUIPMENT_OPTION_REROLL_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint64 dbid = 2;
+}
+message WS2GC_KARMA_ADD_EXP_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint64 dbid = 2;
+  uint32 before_level = 3;
+  uint32 after_level = 4;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO refund_list = 5;
+}
+message WS2GC_KARMA_DISASSEMBLY_RES {
+  repeated PACKET_STRUCT.ITEM_PAIR_INFO item_reward_info_list = 1;
+  DS_ERROR.EDS_ERR ret = 2;
+}
+message WS2GC_KARMA_ASCEND_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_KARMA_TRANSCEND_RES {
+  uint32 before_transcend = 1;
+  uint32 after_transcend = 2;
+  DS_ERROR.EDS_ERR ret = 3;
+}
+message WS2GC_COOKING_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 cid = 2;
+  uint32 special_contents_buff_cid = 3;
+  uint32 special_account_buff_cid = 4;
+  uint32 cnt = 5;
+  uint32 cook_recipe_id = 6;
+}
+message WS2GC_UPDATE_COOK_ITEM_NTY {
+  uint32 update_type = 1;
+  PACKET_STRUCT.COOK_ITEM_INFO item_data = 2;
+}
+message WS2GC_CREATE_EXPIRED_INFO_NTY {
+  PACKET_STRUCT.EXPIRED_INFO expired_info = 1;
+}
+message WS2GC_DELETE_EXPIRED_INFO_NTY {
+  uint32 target_type = 1;
+  uint32 target_id = 2;
+  uint32 type = 3;
+  uint32 sub_type = 4;
+  uint32 key = 5;
+}
+message WS2GC_CREATE_CONTENTS_BUFF_NTY {
+  repeated uint32 character_cid_list = 1;
+  PACKET_STRUCT.CONTENTS_BUFF_INFO contents_buff_info = 2;
+}
+message WS2GC_DELETE_CONTENTS_BUFF_NTY {
+  repeated uint32 character_cid_list = 1;
+  uint32 id = 2;
+}
+message WS2GC_CREATE_ACCOUNT_BUFF_NTY {
+  PACKET_STRUCT.ACCOUNT_BUFF_INFO account_buff_info = 1;
+}
+message WS2GC_DELETE_ACCOUNT_BUFF_NTY {
+  uint32 id = 1;
+}
+message WS2GC_MISSION_START_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 contents_type = 2;
+  uint32 cid = 3;
+  int32 step = 4;
+  uint32 mission_cnt = 5;
+}
+message WS2GC_MISSION_UPDATE_NTY {
+  uint32 contents_type = 1;
+  uint32 cid = 2;
+  int32 step = 3;
+  uint32 mission_cnt = 4;
+}
+message WS2GC_MISSION_COMPLITE_NTY {
+  uint32 contents_type = 1;
+  uint32 cid = 2;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_info_list = 3;
+}
+message WS2GC_MISSION_FAILED_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 contents_type = 2;
+  uint32 cid = 3;
+  uint32 failed_type = 4;
+  bool is_pending = 5;
+}
+message WS2GC_SET_USER_PROFILE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_ADD_ACCOUNT_ICON_NTY {
+  uint32 icon_cid = 1;
+}
+message WS2GC_UPDATE_PLAY_POINT_NTY {
+  uint32 reason = 1;
+  int32 play_point = 2;
+  int64 next_play_point_utc_sec = 3;
+}
+message WS2GC_UPDATE_SUB_PLAY_POINT_NTY {
+  uint32 reason = 1;
+  uint32 sub_play_point = 2;
+  int64 next_sub_play_point_utc_sec = 3;
+}
+message WS2GC_UPDATE_PURCHASE_PLAY_POINT_BY_CASH_CNT_NTY {
+  uint32 purchase_play_point_by_cash_cnt = 1;
+}
+message WS2GC_CHARGE_PLAY_POINT_BY_ITEM_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 item_cid = 2;
+}
+message WS2GC_OPEN_GEM_SOCKET_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint64 dbid = 2;
+}
+message WS2GC_EQUIP_GEM_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_GEM_COMPOSE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO item_reward_info_list = 2;
+}
+message WS2GC_FIELD_STATUE_PICKUP_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 statue_part_id = 2;
+}
+message WS2GC_FIELD_STATUE_DROP_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 statue_part_id = 2;
+  uint32 statue_id = 3;
+  uint32 drop_option = 4;
+}
+message WS2GC_FIELD_STATUE_REWARD_NTY {
+  uint32 statue_id = 1;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_list = 2;
+  PACKET_STRUCT.FIELD_STATUE_CHARGE_INFO field_statue_charge_info = 3;
+}
+message WS2GC_FIELD_STATUE_USE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 statue_id = 2;
+  uint32 contents_buff_id = 3;
+  PACKET_STRUCT.FIELD_STATUE_CHARGE_INFO field_statue_charge_info = 4;
+}
+message WS2GC_FIELD_STATUE_CHARGE_NTY {
+  PACKET_STRUCT.FIELD_STATUE_CHARGE_INFO field_statue_charge_info = 1;
+}
+message WS2GC_QUEST_TRACKING_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 quest_cid = 2;
+  bool use_tracking = 3;
+}
+message WS2GC_RECONNECT_DEDICATED_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  bool is_go_to_login = 2;
+  uint32 region_cid = 3;
+  uint64 user_dbid = 4;
+  string ip = 5;
+  uint32 port = 6;
+  string encrypt_key = 7;
+  string ticket = 8;
+  string net_token = 9;
+}
+message WS2GC_MATCH_FAILED_NTY {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_REFRESH_TEAM_HP_NTY {
+  message CharacterHpMapEntry {
+    uint32 key = 1;
+    int32 value = 2;
+  }
+  repeated WSPACKET.WS2GC_REFRESH_TEAM_HP_NTY.CharacterHpMapEntry character_hp_map = 1;
+}
+message WS2GC_MAIL_NEW_NTY {
+  PACKET_STRUCT.MAIL_INFO mail_data = 1;
+}
+message WS2GC_STORAGE_NEW_NTY {
+  PACKET_STRUCT.STORAGE_INFO storage_data = 1;
+}
+message WS2GC_MAIL_STATE_UPDATE_RES {
+  message MailStateMapEntry {
+    uint64 key = 1;
+    uint32 value = 2;
+  }
+  message StorageStateMapEntry {
+    uint64 key = 1;
+    uint32 value = 2;
+  }
+  DS_ERROR.EDS_ERR ret = 1;
+  repeated WSPACKET.WS2GC_MAIL_STATE_UPDATE_RES.MailStateMapEntry mail_state_map = 2;
+  repeated WSPACKET.WS2GC_MAIL_STATE_UPDATE_RES.StorageStateMapEntry storage_state_map = 3;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_list = 4;
+}
+message WS2GC_NPCSHOP_BUY_CNT_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 shop_id = 2;
+  repeated PACKET_STRUCT.SHOP_CNT buy_list = 3;
+}
+message WS2GC_NPCSHOP_BUY_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 product_id = 2;
+  uint32 buy_cnt = 3;
+}
+message WS2GC_SECTION_ACTOR_INFO_NTY {
+  message SectionActorInfoMapEntry {
+    uint64 key = 1;
+    PACKET_STRUCT.SECTION_ACTOR_INFO_LIST value = 2;
+  }
+  repeated WSPACKET.WS2GC_SECTION_ACTOR_INFO_NTY.SectionActorInfoMapEntry section_actor_info_map = 1;
+}
+message WS2GC_ENTER_NEW_SECTION_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint64 section_uid = 2;
+}
+message WS2GC_SECTION_ACTOR_SPAWN_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint64 section_uid = 2;
+  uint32 actor_type = 3;
+  uint64 actor_uid = 4;
+}
+message WS2GC_SECTION_ACTOR_DELETED_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint64 section_uid = 2;
+  uint32 actor_type = 3;
+  uint64 actor_uid = 4;
+}
+message WS2GC_DELETE_ITEM_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_MATCHING_CANCEL_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_UPDATE_WAITROOM_READY_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_MATCH_REQUEST_WAITROOM_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_UPDATE_TEAM_PAGE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  PACKET_STRUCT.TEAM_PAGE_INFO updated_team_page_info = 2;
+}
+message WS2GC_ENTER_CHANNEL_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  string ip_addr = 2;
+  uint32 port = 3;
+  uint32 channel_uid = 4;
+}
+message WS2GC_UPDATE_TEAM_PAGE_NTY {
+  PACKET_STRUCT.TEAM_PAGE_INFO updated_team_page_info = 1;
+}
+message WS2GC_TREASURE_BOX_RELEASED_NTY {
+  uint64 treasure_box_uid = 1;
+}
+message WS2GC_GET_CLIENT_BINARY_DATA_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  PACKET_STRUCT.CLIENT_BINARY_INFO binary_info = 2;
+}
+message WS2GC_SET_CLIENT_BINARY_DATA_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 data_type = 2;
+  repeated uint32 uid = 3;
+}
+message WS2GC_CRAFT_EQUIPMENT_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  repeated uint64 dbid_list = 2;
+}
+message WS2GC_CRAFT_MATERIAL_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  repeated PACKET_STRUCT.ITEM_PAIR_INFO item_list = 2;
+}
+message WS2GC_DYNAMIC_QUEST_GROUP_DATA_RES {
+  message GroupMapEntry {
+    uint32 key = 1;
+    PACKET_STRUCT.DYNAMIC_QUEST_GROUP_INFO value = 2;
+  }
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 location_type = 2;
+  uint32 location_id = 3;
+  repeated WSPACKET.WS2GC_DYNAMIC_QUEST_GROUP_DATA_RES.GroupMapEntry group_map = 4;
+}
+message WS2GC_DYNAMIC_QUEST_ACCEPT_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 dynamic_quest_id = 2;
+}
+message WS2GC_MULTI_MISSION_START_NTY {
+  repeated PACKET_STRUCT.MULTI_MISSION_INFO mission_list = 1;
+}
+message WS2GC_MULTI_MISSION_UPDATE_NTY {
+  uint32 contents_type = 1;
+  uint32 contents_id = 2;
+  uint32 multi_mission_id = 3;
+  int32 cnt = 4;
+}
+message WS2GC_UPDATE_WAITROOM_STATE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_WAITROOM_UPDATE_INFO_NTY {
+  bool is_private_room = 1;
+  int64 state_cool_time = 2;
+}
+message WS2GC_FAILED_MOVE_TO_SOLO_DUNGEON_NTY {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_ITEM_BOX_OPEN_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_info_list = 2;
+}
+message WS2GC_REGISTER_TREASURE_BOX_MAP_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 treasure_box_cid = 2;
+}
+message WS2GC_UNREGISTER_TREASURE_BOX_MAP_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 treasure_box_cid = 2;
+}
+message WS2GC_SET_NICKNAME_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  int64 cooltime_sec = 2;
+  string nickname = 3;
+  bool is_check_duplication = 4;
+}
+message WS2GC_MISSION_REWARD_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 contents_type = 2;
+  uint32 cid = 3;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_info_list = 4;
+}
+message WS2GC_MERCENARY_DAILY_POINT_REWARD_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 step_id = 2;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_info_list = 3;
+}
+message WS2GC_MERCENARY_TRAINEE_GROUP_REWARD_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 group_id = 2;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_info_list = 3;
+}
+message WS2GC_DELETE_COOK_ITEM_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_INGAME_NOTICE_NTY {
+  repeated PACKET_STRUCT.INGAME_NOTICE_INFO ingame_notice_info_list = 1;
+}
+message WS2GC_INGAME_NOTICE_EXPIRED {
+  uint64 ingame_notice_uid = 1;
+}
+message WS2GC_INGAME_EVENT_NTY {
+  PACKET_STRUCT.INGAME_EVENT_INFO_BASE ingame_event_info = 1;
+}
+message WS2GC_INGAME_EVENT_END {
+  uint64 event_uid = 1;
+}
+message WS2GC_INGAME_EVENT_REWARD_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint64 event_uid = 2;
+  uint32 completion_count = 3;
+  repeated uint32 reward_id_list = 4;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_info_list = 5;
+}
+message WS2GC_ATTENDANCE_EVENT_NTY {
+  repeated PACKET_STRUCT.ATTENDANCE_EVENT_INFO attendance_event_info_list = 1;
+}
+message WS2GC_CRACK_DUNGEON_EVENT_NTY {
+  PACKET_STRUCT.INGAME_EVENT_INFO_BASE crack_dungeon_event_info = 1;
+}
+message WS2GC_LEVEL_REACH_EVENT_NTY {
+  repeated PACKET_STRUCT.LEVEL_REACH_EVENT_INFO level_reach_event_info_list = 1;
+}
+message WS2GC_QUEST_REACH_EVENT_NTY {
+  repeated PACKET_STRUCT.QUEST_REACH_EVENT_INFO quest_reach_event_info_list = 1;
+}
+message WS2GC_SHOP_EVENT_NTY {
+  repeated PACKET_STRUCT.SHOP_EVENT_INFO shop_event_info_list = 1;
+}
+message WS2GC_SHOP_EVENT_BUY_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint64 event_uid = 2;
+  uint32 product_id = 3;
+  uint32 buy_cnt = 4;
+}
+message WS2GC_DROP_EVENT_NTY {
+  repeated PACKET_STRUCT.DROP_EVENT_INFO drop_event_info_list = 1;
+}
+message WS2GC_MISSION_EVENT_NTY {
+  repeated PACKET_STRUCT.MISSION_EVENT_INFO mission_event_info_list = 1;
+}
+message WS2GC_MISSION_EVENT_MISSION_UPDATE_NTY {
+  uint64 event_uid = 1;
+  uint32 contents_type = 2;
+  uint32 cid = 3;
+  int32 step = 4;
+  uint32 mission_cnt = 5;
+}
+message WS2GC_PICKUP_CHARACTER_EVENT_NTY {
+  repeated PACKET_STRUCT.PICKUP_CHARACTER_EVENT_INFO pickup_character_event_info_list = 1;
+}
+message WS2GC_PICKUP_CHARACTER_EVENT_MISSION_UPDATE_NTY {
+  uint64 event_uid = 1;
+  uint32 contents_type = 2;
+  uint32 cid = 3;
+  int32 step = 4;
+  uint32 mission_cnt = 5;
+}
+message WS2GC_CONTENTS_BOOST_EVENT_NTY {
+  repeated PACKET_STRUCT.CONTENTS_BOOST_EVENT_INFO contents_boost_event_info_list = 1;
+}
+message WS2GC_REMINISCENCE_REWARD_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 cid = 2;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_info_list = 3;
+}
+message WS2GC_EPISODE_REWARD_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 episode_id = 2;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_info_list = 3;
+}
+message WS2GC_CONNECTION_CLOSED_BY_SYSTEM_NTY {
+  uint32 system_message_type = 1;
+  string message = 2;
+}
+message WS2GC_MERCENARY_DAILY_MISSION_REWARD_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  repeated uint32 mission_id = 2;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_info_list = 3;
+}
+message WS2GC_MERCENARY_TRAINEE_MISSION_REWARD_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 group_id = 2;
+  repeated uint32 mission_id = 3;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_info_list = 4;
+}
+message WS2GC_SEND_MSG_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_UPDATE_USER_BLOCK_INFO_NTY {
+  uint32 type = 1;
+  PACKET_STRUCT.USER_BLOCK_INFO block_info = 2;
+}
+message WS2GC_RECONNECT_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_RECON_TOKEN_REQ {
+  int32 seq = 1;
+  int32 token = 2;
+}
+message WS2GC_BM_SHOP_PURCHASE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 goods_id = 2;
+  uint32 amount = 3;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO purchase_list = 4;
+}
+message WS2GC_BM_SHOP_RESET_NTY {
+  message BmShopBuyCntEntry {
+    uint32 key = 1;
+    uint32 value = 2;
+  }
+  bool weekly = 1;
+  bool monthly = 2;
+  repeated WSPACKET.WS2GC_BM_SHOP_RESET_NTY.BmShopBuyCntEntry bm_shop_buy_cnt = 3;
+}
+message WS2GC_BM_SHOP_UPDATE_GOODS_DATA_NTY {
+  uint32 goods_id = 1;
+  uint32 display_type = 2;
+  int64 start_time = 3;
+  int64 end_time = 4;
+}
+message WS2GC_CASH_EXCHANGE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  int32 amount = 2;
+}
+message WS2GC_PASS_PAID_ACTIVE_NTY {
+}
+message WS2GC_PASS_LV_PURCHASE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  int32 exp = 2;
+}
+message WS2GC_PASS_REWARD_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  PACKET_STRUCT.PASS_INFO pass_info = 2;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_list = 3;
+}
+message WS2GC_PASS_EXP_UPDATE_NTY {
+  int32 exp = 1;
+}
+message WS2GC_ACQUIRE_VEHICLE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 item_id = 2;
+}
+message WS2GC_CRACK_DUNGEON_ACTIVATE_NTY {
+  uint32 season_id = 1;
+  repeated PACKET_STRUCT.CRACK_DUNGEON_INFO dungeon_info_list = 2;
+}
+message WS2GC_CRACK_DUNGEON_DEACTIVATE_NTY {
+  uint32 season_id = 1;
+}
+message WS2GC_CRACK_DUNGEON_INTERACT_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 dungeon_id = 2;
+}
+message WS2GC_CRACK_DUNGEON_ENTER_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 dungeon_id = 2;
+  uint32 round_count = 3;
+  bool is_irrupt = 4;
+}
+message WS2GC_CRACK_DUNGEON_ENTER_NEXT_ROUND_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 dungeon_id = 2;
+  uint32 round = 3;
+  bool is_irrupt = 4;
+}
+message WS2GC_CRACK_DUNGEON_COMPLETE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  bool is_clear = 2;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_info_list = 3;
+}
+message WS2GC_CRACK_DUNGEON_EXIT_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 dungeon_id = 2;
+}
+message WS2GC_CRACK_DUNGEON_RETRY_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 dungeon_id = 2;
+}
+message WS2GC_GET_TRIAL_TOWER_INFO_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 tower_group_id = 2;
+  uint32 received_star_reward = 3;
+  repeated PACKET_STRUCT.TRIAL_TOWER_FLOOR_INFO floor_list = 4;
+  uint32 team_page = 5;
+}
+message WS2GC_TRIAL_TOWER_START_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_TRIAL_TOWER_STAR_REWARD_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 tower_group_id = 2;
+  uint32 before_star = 3;
+  uint32 after_star = 4;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_info_list = 5;
+}
+message WS2GC_TRIAL_TOWER_ENTER_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 tower_group_id = 2;
+  uint32 floor_num = 3;
+}
+message WS2GC_TRIAL_TOWER_COMPLETE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 tower_group_id = 2;
+  uint32 floor_num = 3;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_info_list = 4;
+  PACKET_STRUCT.TRIAL_TOWER_FLOOR_INFO floor_info = 5;
+  int64 play_time = 6;
+}
+message WS2GC_TRIAL_TOWER_LEAVE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 team_page = 2;
+}
+message WS2GC_TRIAL_TOWER_RETRY_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 tower_group_id = 2;
+  uint32 floor_num = 3;
+}
+message WS2GC_STORAGE_BM_NEW_NTY {
+  PACKET_STRUCT.BM_STORAGE_INFO bm_storage_data = 1;
+}
+message WS2GC_STORAGE_BM_STATE_UPDATE_RES {
+  message BmStorageStateMapEntry {
+    string key = 1;
+    uint32 value = 2;
+  }
+  DS_ERROR.EDS_ERR ret = 1;
+  repeated WSPACKET.WS2GC_STORAGE_BM_STATE_UPDATE_RES.BmStorageStateMapEntry bm_storage_state_map = 2;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_list = 3;
+}
+message WS2GC_ENTER_WAITROOM_BY_INVITE_CODE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_UPDATE_SUBSCRIPTION_NTY {
+  uint32 subscription_id = 1;
+  int64 end_time = 2;
+}
+message WS2GC_BM_SHOP_CHECK_UNCONSUMED_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 count = 2;
+}
+message WS2GC_COUPON_CHECK_UNCONSUMED_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 count = 2;
+}
+message WS2GC_CHEAT_TIME_MODIFY_NTY {
+  uint64 server_time = 1;
+}
+message WS2GC_PROTECTED_HEARTBEAT_NTY {
+  bytes msg = 1;
+}
+message WS2GC_CONTENTS_ONOFF_NTY {
+  message ContentsOnoffMapEntry {
+    uint32 key = 1;
+    bool value = 2;
+  }
+  repeated WSPACKET.WS2GC_CONTENTS_ONOFF_NTY.ContentsOnoffMapEntry contents_onoff_map = 1;
+}
+message WS2GC_WEB_EVENT_REWARD_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_list = 2;
+}
+message WS2GC_WAITROOM_KICK_USER_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_WAITROOM_YOU_KICKED_NTY {
+}
+message WS2GC_WAITROOM_USER_KICKED_NTY {
+  uint64 kick_user_dbid = 1;
+  int32 kick_user_slot = 2;
+}
+message WS2GC_WAITROOM_RELOAD_INFO_NTY {
+  int32 host_slot = 1;
+  repeated PACKET_STRUCT.WAIT_ROOM_SLOT_INFO slot_info_list = 2;
+  uint64 user_dbid = 3;
+  bool is_private_room = 4;
+  int64 state_cool_time = 5;
+  string invite_code = 6;
+  uint32 cid = 7;
+  uint32 waitroom_state = 8;
+}
+message WS2GC_TITLE_CHANGE_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  int32 title_cid = 2;
+}
+message WS2GC_TITLE_ADD_NTY {
+  int32 title_cid = 1;
+}
+message WS2GC_ACHIEVEMENT_GROUP_UPDATE_COUNT_NTY {
+  PACKET_STRUCT.ACHIEVEMENT_GROUP_COUNT_INFO group_count_info = 1;
+}
+message WS2GC_ACHIEVEMENT_CATEGORY_REWARD_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 category_id = 2;
+  uint32 step = 3;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_info_list = 4;
+}
+message WS2GC_ACHIEVEMENT_GROUP_REWARD_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  repeated PACKET_STRUCT.ACHIEVEMENT_GROUP_REWARD_INFO group_reward_info_list = 2;
+}
+message WS2GC_WORLD_COMPLETE_GROUP_COUNT_NTY {
+  uint32 fogsection_id = 1;
+  uint32 mapcompletemissiontype = 2;
+}
+message WS2GC_WORLD_COMPLETE_GROUP_REWARD_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 group_id = 2;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_info_list = 3;
+}
+message WS2GC_UPDATE_ACCOUNT_STATUS_DATA_NTY {
+  message CategoryStatusPropertyMapEntry {
+    uint32 key = 1;
+    PACKET_STRUCT.STATUS_PROPERTY_INFO value = 2;
+  }
+  uint64 dbid = 1;
+  repeated WSPACKET.WS2GC_UPDATE_ACCOUNT_STATUS_DATA_NTY.CategoryStatusPropertyMapEntry category_status_property_map = 2;
+}
+message WS2GC_QUICK_MATCH_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  float packet_loss_rate = 2;
+  uint32 network_latency = 3;
+  string match_region = 4;
+}
+message WS2GC_QUICK_MATCH_CANCEL_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_DRESSED_COSTUME_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 slot_type = 2;
+  uint64 costume_dbid = 3;
+}
+message WS2GC_UNDRESSED_COSTUME_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint32 slot_type = 2;
+  uint64 costume_dbid = 3;
+}
+message WS2GC_GET_NEW_COSTUME_NTY {
+  uint64 costume_dbid = 1;
+  uint32 costume_cid = 2;
+  bool is_new = 3;
+  int64 created_time = 4;
+}
+message WS2GC_TELEPORT_COMPLETED_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+}
+message WS2GC_QUEST_SEQUENCE_RES {
+  uint64 packet_seq = 1;
+}

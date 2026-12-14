@@ -1,0 +1,19 @@
+// GC2CS_PACKET.proto (597 bytes) package GC2CS_PACKET
+enum GC2CS_PACKET_TYPE {GC2CS_PROTO3_MIN=0, GC2CS_MIN=12001, CONNECT_CHANNEL_REQ=12002, HEARTBEAT_REQ=12003, DO_ACTION_NTY=12004, SEND_MSG_NTY=12005, SET_SYNC_DISTANCE_NTY=12006, GC2CS_MAX=12007}
+message GC2CS_CONNECT_CHANNEL_REQ {
+  uint64 user_dbid = 1;
+  uint64 gc2cs_version = 2;
+  uint64 cs2gc_version = 3;
+}
+message GC2CS_HEARTBEAT_REQ {
+}
+message GC2CS_DO_ACTION_NTY {
+  PACKET_STRUCT.CHANNEL_ACTION_INFO action_state_data = 1;
+}
+message GC2CS_SEND_MSG_NTY {
+  uint32 msg_type = 1;
+  PACKET_STRUCT.MESSAGE_INFO msg_data = 2;
+}
+message GC2CS_SET_SYNC_DISTANCE_NTY {
+  float distance_value = 1;
+}

@@ -1,0 +1,743 @@
+// LOG_STRUCT.proto (20759 bytes) package LOG_STRUCT
+enum MESSAGE_TYPE {LOG_BASE_INFOS=0, USER_BASE_INFOS=1, AUTH_USER_BASE_INFOS=2, ACTOR_INFOS=3, LOGIN_LOGS=4, LOGOUT_LOGS=5, WITHDRAW_MOCAA_ACCOUNT_LOGS=6, SET_USER_NICKNAME_LOGS=7, SUMMON_LOGS=8, DUNGEON_ENTER_LOGS=9, DUNGEON_ENTER_FAIL_LOGS=10, DUNGEON_START_LOGS=11, DUNGEON_END_LOGS=12, DUNGEON_LEAVE_LOGS=13, DUNGEON_FIRST_CLEAR_LOGS=14, RECONNECT_DEDICATED_FAIL_LOGS=15, ENABLE_PROP_REWARD_LOGS=16, DISABLE_PROP_REWARD_LOGS=17, CONTENTS_PROP_REWARD_LOGS=18, CONTENTS_PLAYCOUNT_LOGS=19, GENERATED_REWARD_ITEM_LOGS=20, EQUIPMENT_EXP_LOGS=21, EQUIPMENT_DISASSEMBLY_LOGS=22, CHANGE_EQUIPMENT_SUB_STAT_LOGS=23, CREATE_GEM_SOCKET_LOGS=24, ENGRAVE_EQUIPMENT_GEM_LOGS=25, REMOVE_EQUIPMENT_GEM_LOGS=26, COMPOSE_GEM_LOGS=27, INVENTORY_LOGS=28, CURRENCY_LOGS=29, PLAY_POINT_LOGS=30, USE_ITEM_BOX_LOGS=31, COOKING_LOGS=32, COSTUME_ACQUIRE_LOGS=33, GET_CHARACTER_LOGS=34, EXP_LOGS=35, ASCEND_LOGS=36, TRANSCEND_LOGS=37, COMBO_GROWTH_LOGS=38, COMBAT_ANIM_ATTACK_LOGS=39, COMBAT_SHIELD_LOGS=40, COMBAT_GAME_BUFF_LOGS=41, COMBAT_SUPER_ARMOR_LOGS=42, COMBAT_MESMERIZED_LOGS=43, COMBAT_CONDITION_LOGS=44, DEAD_LOGS=45, KARMA_EXP_LOGS=46, KARMA_ASCEND_LOGS=47, KARMA_TRANSCEND_LOGS=48, KARMA_DISASSEMBLY_LOGS=49, QUEST_ACCEPT_LOGS=50, QUEST_CLEAR_LOGS=51, QUEST_GIVE_UP_LOGS=52, MISSION_STEP_UPDATE_LOGS=53, ADVENT_EXP_LOGS=54, ADVENT_LEVEL_UP_LOGS=55, ADVENT_GRADE_REWARD_LOGS=56, ADVENT_LEVEL_REWARD_LOGS=57, ADVENT_DIFFICULTY_CHANGE_LOGS=58, CLIENT_LOGS=59, DYNAMIC_QUEST_ACCEPT_LOGS=60, DYNAMIC_QUEST_STEP_START_LOGS=61, DYNAMIC_QUEST_COMPLETE_LOGS=62, DYNAMIC_QUEST_FAILED_LOGS=63, ABUSE_DETECT_LOGS=64, EQUIPMENT_CRAFT_LOGS=65, MATERIAL_CRAFT_LOGS=66, NPC_SHOP_BUY_LOGS=67, INGAME_EVENT_GET_EVENT_REWARD_LOGS=68, SHOP_EVENT_BUY_LOGS=69, BM_SHOP_BUY_LOGS=70, MOCAA_UNCONSUMED_ITEM_LOGS=71, BM_STORAGE_UPDATE_LOGS=72, STORAGE_UPDATE_LOGS=73, MAIL_UPDATE_LOGS=74, PASS_REWARD_LOGS=75, PASS_EXP_LOGS=76, UNEXPECTED_MISSION_START_LOGS=77, UNEXPECTED_MISSION_COMPLETE_LOGS=78, CRACK_DUNGEON_SPAWN_INFOS=79, GENERATE_CRACK_DUNGEON_LOGS=80, ENTER_CRACK_DUNGEON_LOGS=81, CLEAR_CRACK_DUNGEON_LOGS=82, FAIL_CRACK_DUNGEON_LOGS=83, GET_REWARD_CRACK_DUNGEON_LOGS=84, VEHICLE_ACQUIRE_LOGS=85, VEHICLE_CHANGE_LOGS=86, ENTER_TRIAL_TOWER_LOGS=87, LEAVE_TRIAL_TOWER_LOGS=88, STAR_REWARD_TRIAL_TOWER_LOGS=89, KILL_FIELD_BOSS_LOGS=90, ACHIEVEMENT_MISSION_CNT_LOGS=91, ACHIEVEMENT_CATEGORY_REWARD_LOGS=92, ACHIEVEMENT_GROUP_REWARD_LOGS=93, WORLD_COMPLETE_REWARD_LOGS=94, QUICK_MATCH_TIMEOUT_LOGS=95, QUICK_MATCH_SUCCESS_LOGS=96, MATCH_MATCH_SUCESS_LOGS=97, MATCH_GAME_START_LOGS=98, MATCH_GAME_END_LOGS=99, MATCH_GAME_SESSION_TIMEOUT_LOGS=100, AUTH_LOGIN_SUCCESS_LOGS=101, AUTH_LOGIN_FAIL_LOGS=102, AUTH_CREATE_ACCOUNT_LOGS=103, AUTH_START_GAME_LOGS=104, AUTH_URL_METRIC_LOGS=105, LOG_STRUCT_MAX=106}
+message LOG_BASE_INFO {
+  string utc_time = 1;
+  string log_name = 2;
+  string server_name = 3;
+  string sid = 4;
+}
+message USER_BASE_INFO {
+  uint64 user_dbid = 1;
+  string user_name = 2;
+  uint64 packet_index = 3;
+  string packet_name = 4;
+  string user_session_id = 5;
+}
+message AUTH_USER_BASE_INFO {
+  string url = 1;
+  uint64 user_dbid = 2;
+  string user_name = 3;
+}
+message ACTOR_INFO {
+  string type = 1;
+  uint32 cid = 2;
+  uint64 section_uid = 3;
+  uint64 actor_uid = 4;
+}
+message LOGIN_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  string device_ip = 2;
+  uint32 platform = 3;
+  DS_ERROR.EDS_ERR ret = 4;
+}
+message LOGOUT_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  int64 play_time = 2;
+  uint32 region_cid = 3;
+  PACKET_STRUCT.VECTOR position = 4;
+}
+message WITHDRAW_MOCAA_ACCOUNT_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 mocca_account_no = 2;
+}
+message SET_USER_NICKNAME_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  string before_nick_name = 2;
+  string after_nick_name = 3;
+}
+message SUMMON_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 summon_cid = 2;
+  uint32 cnt = 3;
+  uint32 use_ticket_paid = 4;
+  uint32 use_ticket_free = 5;
+  uint32 use_cash_paid = 6;
+  uint32 use_cash_free = 7;
+  uint32 advent_level = 8;
+  uint32 reach_main_hard_pity = 9;
+  uint32 reach_sub_hard_pity = 10;
+  uint32 reach_soft_pity = 11;
+  PACKET_STRUCT.SUMMON_CNT before_group_info = 12;
+  PACKET_STRUCT.SUMMON_CNT after_group_info = 13;
+  repeated PACKET_STRUCT.SUMMON_RESULT summon_result_list = 14;
+  DS_ERROR.EDS_ERR ret = 15;
+}
+message DUNGEON_ENTER_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint64 game_uid = 2;
+  uint32 dungeon_cid = 3;
+  uint32 team_page_index = 4;
+  repeated uint32 character_list = 5;
+  DS_ERROR.EDS_ERR ret = 6;
+}
+message DUNGEON_ENTER_FAIL_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint64 game_uid = 2;
+  uint32 dungeon_cid = 3;
+  DS_ERROR.EDS_ERR ret = 4;
+}
+message DUNGEON_START_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint64 game_uid = 2;
+  uint32 dungeon_cid = 3;
+}
+message DUNGEON_END_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint64 game_uid = 2;
+  uint32 dungeon_cid = 3;
+  uint32 map_type = 4;
+  uint32 advent_level = 5;
+  uint32 end_type = 6;
+  int64 play_time = 7;
+  DS_ERROR.EDS_ERR ret = 8;
+}
+message DUNGEON_LEAVE_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint64 game_uid = 2;
+  uint32 dungeon_cid = 3;
+  uint32 leave_type = 4;
+  int64 play_time = 5;
+}
+message DUNGEON_FIRST_CLEAR_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint64 game_uid = 2;
+  uint32 dungeon_cid = 3;
+  uint32 character_cid = 4;
+  uint32 transcend = 5;
+  repeated PACKET_STRUCT.SKILL_GROWTH_INFO combo_list = 6;
+  PACKET_STRUCT.EQUIP_INFO equip_info = 7;
+  repeated uint32 enchant_level = 8;
+}
+message RECONNECT_DEDICATED_FAIL_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint64 game_uid = 2;
+  string ip = 3;
+  uint32 port = 4;
+}
+message ENABLE_PROP_REWARD_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  PACKET_STRUCT.PROP_CONTENTS_REWARD_INFO prop_contents_reward_info = 2;
+}
+message DISABLE_PROP_REWARD_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  repeated PACKET_STRUCT.PROP_CONTENTS_REWARD_INFO prop_contents_reward_info_list = 2;
+}
+message CONTENTS_PROP_REWARD_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  PACKET_STRUCT.PROP_CONTENTS_REWARD_INFO prop_contents_reward_info = 2;
+  DS_ERROR.EDS_ERR ret = 3;
+}
+message CONTENTS_PLAYCOUNT_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  PACKET_STRUCT.CONTENTS_PLAYCOUNT_INFO contents_playcount_info = 2;
+  DS_ERROR.EDS_ERR ret = 3;
+}
+message GENERATED_REWARD_ITEM_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 actor_cid = 2;
+  uint32 actor_type = 3;
+  repeated PACKET_STRUCT.ITEM_DROP_INFO item_drop_info_list = 4;
+}
+message EQUIPMENT_EXP_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint64 item_dbid = 2;
+  uint32 item_cid = 3;
+  int64 add_exp = 4;
+  int64 before_exp = 5;
+  int64 after_exp = 6;
+  DS_ERROR.EDS_ERR ret = 7;
+}
+message EQUIPMENT_DISASSEMBLY_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  repeated uint64 equipment_dbid_list = 2;
+  repeated PACKET_STRUCT.ITEM_PAIR_INFO reward_item_list = 3;
+  DS_ERROR.EDS_ERR ret = 4;
+}
+message CHANGE_EQUIPMENT_SUB_STAT_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint64 equipment_dbid = 2;
+  uint32 payment_item_cid = 3;
+  int64 payment_gold_cnt = 4;
+  repeated uint32 fix_option_pos_list = 5;
+  repeated PACKET_STRUCT.ITEM_STAT_INFO before_sub_stat_list = 6;
+  repeated PACKET_STRUCT.ITEM_STAT_INFO after_sub_stat_list = 7;
+  DS_ERROR.EDS_ERR ret = 8;
+}
+message CREATE_GEM_SOCKET_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint64 equipment_dbid = 2;
+  uint32 use_item_cid = 3;
+}
+message ENGRAVE_EQUIPMENT_GEM_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint64 equipment_dbid = 2;
+  uint64 gem_dbid = 3;
+}
+message REMOVE_EQUIPMENT_GEM_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint64 equipment_dbid = 2;
+  uint64 gem_dbid = 3;
+  int64 payment_gold_cnt = 4;
+}
+message COMPOSE_GEM_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  repeated uint64 gem_dbid_list = 2;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_item_list = 3;
+  DS_ERROR.EDS_ERR ret = 4;
+}
+message INVENTORY_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  repeated uint64 item_dbid_list = 2;
+  uint32 item_cid = 3;
+  uint32 item_type = 4;
+  uint32 reason_type = 5;
+  bool is_consume = 6;
+  uint32 cnt = 7;
+  uint32 before_cnt = 8;
+  uint32 after_cnt = 9;
+  DS_ERROR.EDS_ERR ret = 10;
+}
+message CURRENCY_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 currency_cid = 2;
+  bool is_consume = 3;
+  int64 cnt = 4;
+  int64 before_cnt = 5;
+  int64 after_cnt = 6;
+  uint32 reason_type = 7;
+  DS_ERROR.EDS_ERR ret = 8;
+}
+message PLAY_POINT_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  int32 change_play_point = 2;
+  uint32 before_play_point = 3;
+  uint32 after_play_point = 4;
+  int32 change_sub_play_point = 5;
+  uint32 before_sub_play_point = 6;
+  uint32 after_sub_play_point = 7;
+  uint32 purchase_cnt = 8;
+  uint32 reason_type = 9;
+}
+message USE_ITEM_BOX_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 box_type = 2;
+  uint32 item_cid = 3;
+  uint32 cnt = 4;
+  uint32 selection = 5;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_list = 6;
+  DS_ERROR.EDS_ERR ret = 7;
+}
+message COOKING_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 cook_recipe_id = 2;
+  uint32 grade = 3;
+  uint32 cook_id = 4;
+  uint32 special_content_buff = 5;
+  uint32 special_account_buff = 6;
+  uint32 made_count = 7;
+}
+message COSTUME_ACQUIRE_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 costume_cid = 2;
+  uint64 costume_dbid = 3;
+  bool is_delete = 4;
+  uint32 reason_type = 5;
+}
+message GET_CHARACTER_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 character_cid = 2;
+  bool is_new = 3;
+  uint32 cnt = 4;
+  uint32 total_soul_cnt = 5;
+  bool is_delete = 6;
+  uint32 reason_type = 7;
+}
+message EXP_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 character_cid = 2;
+  uint32 update_type = 3;
+  int64 add_exp = 4;
+  int64 before_exp = 5;
+  int64 after_exp = 6;
+  DS_ERROR.EDS_ERR ret = 7;
+}
+message ASCEND_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 character_cid = 2;
+  uint32 before_ascend = 3;
+  uint32 after_ascend = 4;
+  DS_ERROR.EDS_ERR ret = 5;
+}
+message TRANSCEND_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 character_cid = 2;
+  uint32 before_transcend = 3;
+  uint32 after_transcend = 4;
+  uint32 total_cnt = 5;
+  uint32 replace_item_cid = 6;
+  uint32 replace_item_cnt = 7;
+  DS_ERROR.EDS_ERR ret = 8;
+}
+message COMBO_GROWTH_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 character_cid = 2;
+  uint32 skill_grow_type = 3;
+  uint32 combo_group_cid = 4;
+  uint32 before_level = 5;
+  uint32 after_level = 6;
+}
+message COMBAT_ANIM_ATTACK_LOG {
+  uint64 user_dbid = 1;
+  uint32 frame_no = 2;
+  uint32 random_value = 3;
+  LOG_STRUCT.ACTOR_INFO attacker_info = 4;
+  LOG_STRUCT.ACTOR_INFO defender_info = 5;
+  uint32 object_table_id = 6;
+  uint32 action_index = 7;
+  uint32 attack_key = 8;
+  int32 final_damage = 9;
+  float final_defence = 10;
+  float final_attack = 11;
+  float damage_weight = 12;
+  float attack_weight = 13;
+  float calc_critical_weight = 14;
+  float calc_damage_reduce = 15;
+  float condition_add_defence = 16;
+  float condition_add_attack = 17;
+  float condition_damage_per = 18;
+  float condition_damage_resist_per = 19;
+  float condition_attacked_dmg_per = 20;
+  uint32 remain_hp = 21;
+}
+message COMBAT_SHIELD_LOG {
+  uint64 user_dbid = 1;
+  uint32 character_cid = 2;
+  string state = 3;
+  uint32 shield_id = 4;
+  uint32 before_value = 5;
+  uint32 after_value = 6;
+  int64 expired_milli_sec = 7;
+}
+message COMBAT_GAME_BUFF_LOG {
+  uint64 user_dbid = 1;
+  LOG_STRUCT.ACTOR_INFO caster_info = 2;
+  LOG_STRUCT.ACTOR_INFO target_info = 3;
+  uint32 buff_cid = 4;
+  string state = 5;
+  float duration = 6;
+}
+message COMBAT_SUPER_ARMOR_LOG {
+  uint64 user_dbid = 1;
+  LOG_STRUCT.ACTOR_INFO target_info = 2;
+  float before_value = 3;
+  float after_value = 4;
+}
+message COMBAT_MESMERIZED_LOG {
+  uint64 user_dbid = 1;
+  LOG_STRUCT.ACTOR_INFO target_info = 2;
+  string mesmerized_type = 3;
+  string state = 4;
+  uint32 stack_count = 5;
+  float duration = 6;
+}
+message COMBAT_CONDITION_LOG {
+  uint64 user_dbid = 1;
+  LOG_STRUCT.ACTOR_INFO target_info = 2;
+  string type = 3;
+  uint32 condition_id = 4;
+  string state = 5;
+}
+message DEAD_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 attacker_type = 2;
+  uint32 attacker_cid = 3;
+  uint32 dead_actor_type = 4;
+  uint32 dead_actor_cid = 5;
+  uint32 region_cid = 6;
+}
+message KARMA_EXP_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint64 karma_dbid = 2;
+  int64 add_exp = 3;
+  int64 before_exp = 4;
+  int64 after_exp = 5;
+  DS_ERROR.EDS_ERR ret = 6;
+}
+message KARMA_ASCEND_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint64 karma_dbid = 2;
+  uint32 before_ascend = 3;
+  uint32 after_ascend = 4;
+  DS_ERROR.EDS_ERR ret = 5;
+}
+message KARMA_TRANSCEND_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint64 karma_dbid = 2;
+  uint32 before_transcend = 3;
+  uint32 after_transcend = 4;
+  DS_ERROR.EDS_ERR ret = 5;
+}
+message KARMA_DISASSEMBLY_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  repeated uint64 karma_dbid_list = 2;
+  repeated PACKET_STRUCT.ITEM_PAIR_INFO reward_item_list = 3;
+  DS_ERROR.EDS_ERR ret = 4;
+}
+message QUEST_ACCEPT_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 quest_cid = 2;
+}
+message QUEST_CLEAR_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 quest_cid = 2;
+}
+message QUEST_GIVE_UP_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 quest_cid = 2;
+  uint32 step = 3;
+  bool is_failed = 4;
+}
+message MISSION_STEP_UPDATE_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 contents_type = 2;
+  uint32 mission_type = 3;
+  uint32 mission_cid = 4;
+  uint32 step_cid = 5;
+  uint32 next_step_cid = 6;
+}
+message ADVENT_EXP_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  int64 add_exp = 2;
+  int64 before_exp = 3;
+  int64 after_exp = 4;
+  uint32 level = 5;
+  uint32 reason_type = 6;
+}
+message ADVENT_LEVEL_UP_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 before_level = 2;
+  uint32 after_level = 3;
+  int64 user_play_time = 4;
+}
+message ADVENT_GRADE_REWARD_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 grade = 2;
+  uint32 reward_step = 3;
+  DS_ERROR.EDS_ERR ret = 4;
+}
+message ADVENT_LEVEL_REWARD_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 before_reward_step = 2;
+  uint32 after_reward_step = 3;
+  DS_ERROR.EDS_ERR ret = 4;
+}
+message ADVENT_DIFFICULTY_CHANGE_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 before_adv_difficulty = 2;
+  uint32 after_adv_difficulty = 3;
+  int64 restore_adv_difficulty_utc_sec = 4;
+}
+message CLIENT_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  string json_struct = 2;
+}
+message DYNAMIC_QUEST_ACCEPT_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 dynamic_quest_cid = 2;
+}
+message DYNAMIC_QUEST_STEP_START_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 dynamic_quest_cid = 2;
+  uint32 step = 3;
+}
+message DYNAMIC_QUEST_COMPLETE_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 dynamic_quest_cid = 2;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_list = 3;
+}
+message DYNAMIC_QUEST_FAILED_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 dynamic_quest_cid = 2;
+  uint32 step = 3;
+  uint32 mission_type = 4;
+}
+message ABUSE_DETECT_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 abuse_type = 2;
+  uint32 detected_value = 3;
+  uint32 detected_count = 4;
+  uint32 total_abuse_point = 5;
+}
+message EQUIPMENT_CRAFT_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  repeated uint64 dbid_list = 2;
+  uint32 item_cid = 3;
+  uint32 item_cnt = 4;
+  uint32 main_stat_type = 5;
+  DS_ERROR.EDS_ERR ret = 6;
+}
+message MATERIAL_CRAFT_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 item_cid = 2;
+  uint32 item_cnt = 3;
+  DS_ERROR.EDS_ERR ret = 4;
+}
+message NPC_SHOP_BUY_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 npc_shop_cid = 2;
+  uint32 product_cid = 3;
+  uint32 buy_cnt = 4;
+  uint32 currency_cid = 5;
+  int64 price = 6;
+}
+message INGAME_EVENT_GET_EVENT_REWARD_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint64 event_uid = 2;
+  uint32 event_id = 3;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_list = 4;
+}
+message SHOP_EVENT_BUY_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint64 event_uid = 2;
+  uint32 npc_shop_cid = 3;
+  uint32 product_cid = 4;
+  uint32 buy_cnt = 5;
+  uint32 currency_cid = 6;
+  int64 price = 7;
+}
+message BM_SHOP_BUY_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 goods_cid = 2;
+  string goods_type = 3;
+  uint32 amount = 4;
+  uint32 total_buy_cnt = 5;
+  string transaction_id = 6;
+  repeated PACKET_STRUCT.ITEM_PAIR_INFO payment_list = 7;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_list = 8;
+  uint32 active_contents_cid = 9;
+  uint32 advent_level = 10;
+}
+message MOCAA_UNCONSUMED_ITEM_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  string transaction_id = 2;
+  uint32 goods_cid = 3;
+  uint32 total_buy_cnt = 4;
+  int32 return_code = 5;
+  PACKET_STRUCT.MOCAA_UNCONSUMED_ITEM mocaa_data = 6;
+  uint32 advent_level = 7;
+}
+message BM_STORAGE_UPDATE_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  string transaction_id = 2;
+  uint32 goods_cid = 3;
+  uint32 state = 4;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_list = 5;
+  uint32 active_contents_cid = 6;
+  uint32 advent_level = 7;
+}
+message STORAGE_UPDATE_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  int64 storage_key = 2;
+  uint32 contents_id = 3;
+  uint32 state = 4;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_list = 5;
+}
+message MAIL_UPDATE_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  int64 mail_uid = 2;
+  uint32 state = 3;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_list = 4;
+}
+message PASS_REWARD_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  int32 exp = 2;
+  int32 before_free_step = 3;
+  int32 before_paid_step = 4;
+  int32 after_free_step = 5;
+  int32 after_paid_step = 6;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_list = 7;
+}
+message PASS_EXP_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  int32 add_exp = 2;
+  int32 before_exp = 3;
+  int32 after_exp = 4;
+  int32 level = 5;
+}
+message UNEXPECTED_MISSION_START_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  int32 mission_id = 2;
+  int32 place_id = 3;
+}
+message UNEXPECTED_MISSION_COMPLETE_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  int32 mission_id = 2;
+  int32 place_id = 3;
+  bool is_failed = 4;
+}
+message CRACK_DUNGEON_SPAWN_INFO {
+  uint32 round = 1;
+  uint64 basic_monster_spawn_group_id = 2;
+  uint64 irrupt_monster_spawn_group_id = 3;
+}
+message GENERATE_CRACK_DUNGEON_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 crack_dungeon_id = 2;
+  uint32 difficulty = 3;
+  uint32 round_count = 4;
+  bool is_irrupt = 5;
+}
+message ENTER_CRACK_DUNGEON_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 crack_dungeon_id = 2;
+  uint32 difficulty = 3;
+  uint32 round_count = 4;
+  bool is_irrupt = 5;
+  repeated LOG_STRUCT.CRACK_DUNGEON_SPAWN_INFO spawn_info_list = 6;
+}
+message CLEAR_CRACK_DUNGEON_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 crack_dungeon_id = 2;
+  uint32 difficulty = 3;
+  uint32 played_round = 4;
+  bool is_irrupt = 5;
+  uint32 max_cleared_difficulty = 6;
+}
+message FAIL_CRACK_DUNGEON_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 crack_dungeon_id = 2;
+  uint32 difficulty = 3;
+  uint32 played_round = 4;
+  bool is_irrupt_fail = 5;
+  bool is_drop_out = 6;
+}
+message GET_REWARD_CRACK_DUNGEON_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 crack_dungeon_id = 2;
+  uint32 difficulty = 3;
+  uint32 played_round = 4;
+  bool is_irrupt = 5;
+  uint32 reward_id = 6;
+}
+message VEHICLE_ACQUIRE_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 vehicle_cid = 2;
+  uint64 vehicle_dbid = 3;
+  bool is_delete = 4;
+  uint32 reason_type = 5;
+}
+message VEHICLE_CHANGE_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 before_vehicle_cid = 2;
+  uint32 change_vehicle_cid = 3;
+}
+message ENTER_TRIAL_TOWER_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 trial_cid = 2;
+  uint32 region_cid = 3;
+  uint32 floor_num = 4;
+  uint32 team_index = 5;
+  repeated PACKET_STRUCT.STATUS_BASE_INFO team_characters = 6;
+  repeated uint32 buff_cid_list = 7;
+}
+message LEAVE_TRIAL_TOWER_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 trial_cid = 2;
+  uint32 region_cid = 3;
+  uint32 floor_num = 4;
+  uint32 stars_earned = 5;
+  repeated bool is_clear_condition_results = 6;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_item_list = 7;
+  int64 play_time = 8;
+  uint32 leave_type = 9;
+}
+message STAR_REWARD_TRIAL_TOWER_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 trial_cid = 2;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_item_list = 3;
+  uint32 before_star = 4;
+  uint32 after_star = 5;
+}
+message KILL_FIELD_BOSS_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint64 boss_uid = 2;
+  uint32 boss_cid = 3;
+  uint32 level = 4;
+  PACKET_STRUCT.VECTOR position = 5;
+}
+message ACHIEVEMENT_MISSION_CNT_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 category = 2;
+  uint32 group_id = 3;
+  uint64 update_count = 4;
+  uint64 add_count = 5;
+}
+message ACHIEVEMENT_CATEGORY_REWARD_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 category_id = 2;
+  uint32 step = 3;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_item_list = 4;
+}
+message ACHIEVEMENT_GROUP_REWARD_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 group_id = 2;
+  uint32 step = 3;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_item_list = 4;
+}
+message WORLD_COMPLETE_REWARD_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  uint32 group_id = 2;
+  repeated PACKET_STRUCT.ITEM_REWARD_INFO reward_item_list = 3;
+}
+message QUICK_MATCH_TIMEOUT_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  string match_region = 2;
+}
+message QUICK_MATCH_SUCCESS_LOG {
+  LOG_STRUCT.USER_BASE_INFO user_info = 1;
+  string match_region = 2;
+  uint64 game_uid = 3;
+}
+message MATCH_MATCH_SUCESS_LOG {
+  uint64 game_uid = 1;
+  repeated uint64 user_dbid_list = 2;
+  uint32 region_cid = 3;
+  string ip = 4;
+  uint32 port = 5;
+}
+message MATCH_GAME_START_LOG {
+  uint64 game_uid = 1;
+  uint32 region_cid = 2;
+}
+message MATCH_GAME_END_LOG {
+  uint64 game_uid = 1;
+  uint32 leave_type = 2;
+}
+message MATCH_GAME_SESSION_TIMEOUT_LOG {
+  uint64 game_uid = 1;
+}
+message AUTH_LOGIN_SUCCESS_LOG {
+  LOG_STRUCT.AUTH_USER_BASE_INFO auth_user_info = 1;
+}
+message AUTH_LOGIN_FAIL_LOG {
+  LOG_STRUCT.AUTH_USER_BASE_INFO auth_user_info = 1;
+  uint32 game_account_no = 2;
+  string reason = 3;
+}
+message AUTH_CREATE_ACCOUNT_LOG {
+  LOG_STRUCT.AUTH_USER_BASE_INFO auth_user_info = 1;
+}
+message AUTH_START_GAME_LOG {
+  LOG_STRUCT.AUTH_USER_BASE_INFO auth_user_info = 1;
+  string user_session_id = 2;
+}
+message AUTH_URL_METRIC_LOG {
+  string api = 1;
+  uint32 count = 2;
+  uint32 min = 3;
+  uint32 max = 4;
+  float avg = 5;
+  uint32 median = 6;
+  uint32 p95 = 7;
+  uint32 p99 = 8;
+}

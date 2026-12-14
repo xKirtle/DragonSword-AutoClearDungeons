@@ -1,0 +1,29 @@
+// CS2GC_PACKET.proto (942 bytes) package CS2GC_PACKET
+enum CS2GC_PACKET_TYPE {CS2GC_PROTO3_MIN=0, CS2GC_MIN=14001, CONNECT_CHANNEL_RES=14002, HEARTBEAT_RES=14003, ADD_USER_DATA_NTY=14004, UPDATE_USER_DATA_NTY=14005, DELETE_USER_NTY=14006, DO_ACTION_NTY=14007, USER_MSG_NTY=14008, CS2GC_MAX=14009}
+message CS2GC_CONNECT_CHANNEL_RES {
+  DS_ERROR.EDS_ERR ret = 1;
+  uint64 gc2cs_version = 2;
+  uint64 cs2gc_version = 3;
+  uint32 channel_uid = 4;
+}
+message CS2GC_HEARTBEAT_RES {
+}
+message CS2GC_ADD_USER_DATA_NTY {
+  repeated PACKET_STRUCT.CHANNEL_USER_INFO user_data_list = 1;
+}
+message CS2GC_UPDATE_USER_DATA_NTY {
+  repeated PACKET_STRUCT.CHANNEL_USER_INFO user_data_list = 1;
+}
+message CS2GC_DELETE_USER_NTY {
+  uint64 dbid = 1;
+  bool is_out_sight = 2;
+}
+message CS2GC_DO_ACTION_NTY {
+  uint64 actor_dbid = 1;
+  PACKET_STRUCT.CHANNEL_ACTION_INFO action_data = 2;
+}
+message CS2GC_USER_MSG_NTY {
+  uint32 msg_type = 1;
+  PACKET_STRUCT.MESSAGE_INFO msg_data = 2;
+  PACKET_STRUCT.MESSAGE_SENDER_INFO msg_sender = 3;
+}
