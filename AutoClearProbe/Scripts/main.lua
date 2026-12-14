@@ -256,12 +256,16 @@ end
 RegisterKeyBind(Key.F9, function() ExecuteInGameThread(function() kill2(nil, "Monster.HPKill") end) end)
 
 local first_map = true
+local last_scan_map, last_scan_time = nil, 0
 RegisterLoadMapPostHook(function()
     ExecuteWithDelay(3000, function()
         ExecuteInGameThread(function()
             local mname = "?"
             pcall(function() mname = FindFirstOf("PlayerController"):GetWorld():GetFullName() end)
             log("map loaded: " .. mname)
+            -- the scan walks every object (a visible hitch): once per map, not for the hook's second firing
+            if mname == last_scan_map and os.clock() - last_scan_time < 10 then return end
+            last_scan_map, last_scan_time = mname, os.clock()
             scan(nil)
             if first_map then
                 first_map = false
