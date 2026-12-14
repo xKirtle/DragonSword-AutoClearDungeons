@@ -493,7 +493,7 @@ hook("/Script/DSClient.DCheckBox:CheckStateChanged", function(ctx, checked)
         if not string.find(name, "DifficultTab", 1, true) then return end
         for _, holder in ipairs(FindAllOf("DPanelDungeon_C") or {}) do
             pcall(function()
-                if not (valid(holder) and holder:IsVisible()) then return end
+                if not (valid(holder) and on_screen(holder)) then return end
                 holder.listCanvasBoxDifficult:ForEach(function(i, t)
                     if t:get().DifficultTab:GetFullName() == name then
                         dungeon_diff[holder:GetFullName()] = i
@@ -1166,7 +1166,27 @@ LoopAsync(50, function()
     return false
 end)
 
--- Keep a button on every open Hunt / Raid screen, with the selected boss's state on it.
+-- Whether a screen is really on screen: visible itself and in every parent, up to a widget in the viewport. A
+-- closed screen keeps its own "visible" flag but is detached; touching one of those after the game frees it
+-- (garbage collection, about a minute later) crashes the game.
+function on_screen(w)
+    for _ = 1, 40 do
+        if not valid(w) or not w:IsVisible() then return false end
+        local ok, inview = pcall(function() return w:IsInViewport() end)
+        if ok and inview then return true end
+        local p = w:GetParent()
+        if not valid(p) then
+            -- top of this widget's tree: continue with the user widget that owns the tree
+            local tree = w:GetOuter()
+            p = valid(tree) and tree:GetOuter() or nil
+            if not (valid(p) and p:IsA(StaticFindObject("/Script/UMG.UserWidget"))) then return false end
+        end
+        w = p
+    end
+    return false
+end
+
+-- Keep a button on every open Hunt / Raid / dungeon screen, with the selected entry's state on it.
 LoopAsync(500, function()
     if loading then return false end
     ExecuteInGameThread(function()
@@ -1175,7 +1195,7 @@ LoopAsync(500, function()
         for _, sc in ipairs(SCREENS) do
             for _, panel in ipairs(FindAllOf(sc.cls) or {}) do
                 pcall(function()
-                    if valid(panel) and panel:IsVisible() then
+                    if valid(panel) and on_screen(panel) then
                         local e = ensure_button(panel, sc)
                         if e then
                             e.seen = os.clock(); found = e
@@ -1189,7 +1209,9 @@ LoopAsync(500, function()
             end
         end
         active_entry = found
-        if not found then buttons = {} end   -- no Hunt / Raid screen open: keep no references to old widgets
+        -- keep no references to screens that are not open (their widgets may be freed at any time)
+        local now = os.clock()
+        for k, e in pairs(buttons) do if now - (e.seen or 0) > 0.4 then buttons[k] = nil end end
         pcall(dialog_tick)
     end)
     return false
