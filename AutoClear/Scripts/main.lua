@@ -152,38 +152,47 @@ end
 
 -- "Dungeon | Goblin Bandits' Cave | Hard", from the dungeon screen: the selected entry of its list and the checked
 -- difficulty tab. (Gold / EXP dungeons have a title and difficulty text like the Hunt screen.)
+local DIFFICULTY_NAMES = { "Normal", "Hard", "Very Hard" }   -- the dungeon screen's tabs, by position (its own labels mix languages)
+local dungeon_diff = {}   -- dungeon screen -> the difficulty tab last checked (from the tabs' own events)
+
+-- Which difficulty tab is selected: whichever signal the tabs give (logged by dungeon_debug while this is worked out).
+local function selected_tab(panel)
+    local pname = panel:GetFullName()
+    local found = nil
+    pcall(function()
+        local tabs = {}
+        panel.listCanvasBoxDifficult:ForEach(function(i, t) tabs[i] = t:get() end)
+        for i, t in ipairs(tabs) do
+            local c = false
+            pcall(function() c = t.DifficultTab:IsChecked() end)
+            if not c then pcall(function() c = t.DifficultTab.bMakeChecked == true end) end
+            if c and not found then found = i end
+        end
+    end)
+    return found or dungeon_diff[pname]
+end
+
 local function dungeon_key(panel)
     local title, diff = nil, nil
     pcall(function() title, diff = text_of(panel.TextTitle), text_of(panel.TextDifficult) end)   -- gold / EXP screen
     if not title or title == "" then
+        title, diff = nil, nil
         local lib = StaticFindObject("/Script/UMG.Default__UserObjectListEntryLibrary")
-        local item = nil
-        pcall(function() item = panel.DungeonList:BP_GetSelectedItem() end)
+        local iname = nil
+        pcall(function() iname = panel.DungeonList:BP_GetSelectedItem():GetFullName() end)
         pcall(function()
-            local w = panel.DungeonList:GetEntryWidgetFromItem(item)
-            if valid(w) then title = text_of(w.DungeonTitle) end
+            local list = panel.DungeonList:GetDisplayedEntryWidgets()
+            if type(list) ~= "table" then return end
+            for _, w in ipairs(list) do
+                local e = (type(w) == "userdata" and w.get) and w:get() or w
+                local sel = false
+                pcall(function() sel = lib:IsListItemSelected(e) end)
+                if not sel and iname then pcall(function() sel = lib:GetListItemObject(e):GetFullName() == iname end) end
+                if sel then title = text_of(e.DungeonTitle) end
+            end
         end)
-        if not title or title == "" then
-            pcall(function()
-                local iname = valid(item) and item:GetFullName() or nil
-                panel.DungeonList:GetDisplayedEntryWidgets():ForEach(function(_, w)
-                    local e = w:get()
-                    local sel = false
-                    pcall(function() sel = lib:IsListItemSelected(e) end)
-                    if not sel and iname then pcall(function() sel = lib:GetListItemObject(e):GetFullName() == iname end) end
-                    if sel then title = text_of(e.DungeonTitle) end
-                end)
-            end)
-        end
-        pcall(function()
-            local texts = {}
-            panel.listCanvasBoxDiffText:ForEach(function(i, t) texts[i] = t:get() end)
-            panel.listCanvasBoxDifficult:ForEach(function(i, tab)
-                local checked = false
-                pcall(function() checked = tab:get().DifficultTab:IsChecked() end)
-                if checked and texts[i] then diff = text_of(texts[i]) end
-            end)
-        end)
+        local i = selected_tab(panel)
+        if i then diff = DIFFICULTY_NAMES[i] or ("Difficulty " .. i) end
     end
     if not title or title == "" then return nil end
     local clean = function(s) return (s or "?"):gsub("[\t\r\n]", " "):gsub("^%s+", ""):gsub("%s+$", "") end
@@ -203,23 +212,37 @@ local function dungeon_debug(panel, say)
     if not ok then say("   entry for it: error " .. tostring(err)) end
     ok, err = pcall(function()
         local n = 0
-        panel.DungeonList:GetDisplayedEntryWidgets():ForEach(function(i, w)
-            local e = w:get(); n = n + 1
+        local list = panel.DungeonList:GetDisplayedEntryWidgets()
+        say("   entries come back as " .. type(list))
+        for i, w in ipairs(list) do
+            local e = (type(w) == "userdata" and w.get) and w:get() or w
+            n = n + 1
             local sel, obj = "?", "?"
             pcall(function() sel = tostring(lib:IsListItemSelected(e)) end)
             pcall(function() obj = lib:GetListItemObject(e):GetFullName() end)
             say(string.format("   entry %d: %s '%s' selected %s item %s", i, e:GetFName():ToString(), tostring(text_of(e.DungeonTitle)), sel, obj))
-        end)
+        end
         say("   " .. n .. " entries shown")
     end)
     if not ok then say("   entries: error " .. tostring(err)) end
     ok, err = pcall(function()
         panel.listCanvasBoxDiffText:ForEach(function(i, t) say(string.format("   difficulty %d: '%s'", i, tostring(text_of(t:get())))) end)
+        local decos = {}
+        pcall(function() panel.listCanvasBoxDiffDeco:ForEach(function(i, d) decos[i] = d:get() end) end)
         panel.listCanvasBoxDifficult:ForEach(function(i, tab)
-            local c = "?"
-            pcall(function() c = tostring(tab:get().DifficultTab:IsChecked()) end)
-            say(string.format("   difficulty tab %d checked %s", i, c))
+            local t = tab:get()
+            local parts = {}
+            pcall(function() parts[#parts + 1] = "checked " .. tostring(t.DifficultTab:IsChecked()) end)
+            pcall(function() parts[#parts + 1] = "state " .. tostring(t.DifficultTab:GetCheckedState()) end)
+            pcall(function() parts[#parts + 1] = "make " .. tostring(t.DifficultTab.bMakeChecked) end)
+            pcall(function() parts[#parts + 1] = "index " .. tostring(t.DifficultTab.ToggleIndex) .. "/" .. tostring(t.CheckboxToggleIndex) end)
+            pcall(function() parts[#parts + 1] = "select img " .. tostring(t.DiffLock01_Select:GetVisibility()) end)
+            pcall(function() parts[#parts + 1] = "lock " .. tostring(t.LockOverlay:GetVisibility()) end)
+            pcall(function() parts[#parts + 1] = "deco " .. tostring(decos[i]:GetVisibility()) end)
+            pcall(function() local sc = t.DifficultTab.RenderTransform.Scale; parts[#parts + 1] = string.format("scale %.2f", sc.X) end)
+            say(string.format("   difficulty tab %d: %s", i, table.concat(parts, ", ")))
         end)
+        say("   remembered tab: " .. tostring(dungeon_diff[panel:GetFullName()]))
     end)
     if not ok then say("   difficulties: error " .. tostring(err)) end
 end
@@ -451,6 +474,25 @@ for _, path in ipairs({ "/Script/DSClient.DPopupDungeonResult:OnReleasedRetryBut
     end)
 end
 hook("/Script/DSClient.DPanelBossBase:OnReleasedMultiPlayButton", function() pending = nil; arm_next = false end)
+-- The dungeon screen's difficulty tabs: remember which one was last checked, per screen.
+hook("/Script/DSClient.DCheckBox:CheckStateChanged", function(ctx, checked)
+    pcall(function()
+        if not checked:get() then return end
+        local name = ctx:get():GetFullName()
+        if not string.find(name, "DifficultTab", 1, true) then return end
+        for _, holder in ipairs(FindAllOf("DPanelDungeon_C") or {}) do
+            pcall(function()
+                if not (valid(holder) and holder:IsVisible()) then return end
+                holder.listCanvasBoxDifficult:ForEach(function(i, t)
+                    if t:get().DifficultTab:GetFullName() == name then
+                        dungeon_diff[holder:GetFullName()] = i
+                        log("difficulty tab " .. i .. " selected")
+                    end
+                end)
+            end)
+        end
+    end)
+end)
 for _, path in ipairs({ "/Script/DSClient.DPanelDungeon:OnReleaseStartButton", "/Script/DSClient.DPanelDungeonAbility:OnReleaseStartButton" }) do
     hook(path, function(ctx)
         local key = nil
