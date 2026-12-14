@@ -17,14 +17,15 @@ Not affiliated with the game's developer or publisher.
 
 The button reads `Auto Clear (7/10)` (charges left this hour). Clicking it, or pressing **L3** on a controller, opens
 a dialog with the charges and recharge timers, or with how many more wins a locked boss needs. **Start** enters the
-run; about 3 seconds after it loads, the boss is defeated. Pressing **Retry** on the result screen auto-clears again
+run; about 3 seconds after it loads, the boss is defeated. In a dungeon, each room's monsters are defeated as soon
+as you walk in, so you only run from room to room to the boss. Pressing **Retry** on the result screen auto-clears again
 while charges are left.
 
 | Content | Status |
 | --- | --- |
 | Hunts | Working, tested in game |
 | Raids | Same screens and code path as Hunts; not tested yet |
-| Dungeons (Goblin Bandits' Cave, ...) | Planned |
+| Dungeons (Goblin Bandits' Cave, ...) | Button on the dungeon screen; each room's monsters are defeated as you walk in, then the boss. Not tested yet |
 
 ## Install
 

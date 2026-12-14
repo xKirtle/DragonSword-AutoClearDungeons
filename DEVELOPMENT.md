@@ -33,6 +33,18 @@ What the game does underneath, and what was learned building Auto Clear. The gam
 - Retry: `DPopupDungeonResult:OnReleasedRetryButton` (also `DLayerPanelIngameDungeonRetry`). A retried run goes
   through `OnReleasedSinglePlayButton` again.
 
+## Dungeons
+
+- Started from `DPanelDungeon` (`OnReleaseStartButton`, then a team screen `DLayerDungeonParty`), maps under
+  `/Maps/Dungeon/single/`. Gold/EXP dungeons: `DPanelDungeonAbility` (`TextTitle`, `TextDifficult`, `BtnStart`).
+- The dungeon screen's selection: the `DungeonList` entry (`DDungeonLevelUserWidget.DungeonTitle`) for which
+  `UserObjectListEntryLibrary:IsListItemSelected` is true, and the checked `listCanvasBoxDifficult` tab
+  (`DifficultTab:IsChecked()`), whose text is the same index of `listCanvasBoxDiffText`.
+- **Monsters only exist once you enter their room.** Forgotten Catacomb: group 1 (room 1), 200-202, 301-306, 401,
+  then the boss (`Skeleton_commander_1floor`, group 4). Defeating a room's groups with `Monster.HPKill` opens its
+  door, and the boss win plays the same `Fx_UI_Result_Victory01_Event`. Auto Clear defeats each new group as it
+  appears, once; the player walks. Defeated monsters stay in `FindAllOf` for a while.
+
 ## The UI
 
 - **Button.** A second `DUWG_ButtonCommon_C` (`UDButtonCommon`) made with `WidgetBlueprintLibrary:Create`, wrapped in
