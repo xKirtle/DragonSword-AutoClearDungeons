@@ -37,6 +37,7 @@ local CONFIG = {
     PAD_ICON_SCALE_DUNGEON = 0.9,     -- the same on the dungeon screens, which draw their key icons bigger
     PAD_ICON_OFFSET_Y = 4,      -- moves the L3 icon down (pixels) to line up with the game's round key icons
     PAD_ICON_OFFSET_Y_DUNGEON = 1,    -- the same on the dungeon screens
+    MATCH_SIZE        = false,  -- debug: measure the game's button and force ours to its size
     USE_DIALOG        = true,   -- the button opens a confirm dialog with charges and recharge timers first
     DIALOG_POPUP      = 48,     -- the game's popup type used for it (DENM_PopupPanelType 48 = PublicMultiPurpose)
     PAD_ACTION        = 0,      -- optional: a game UI action for the button instead (EActionInputType; 0 = none).
@@ -654,18 +655,35 @@ local function slot_of(ref)
     error("no vertical or horizontal box above " .. describe(ref))
 end
 
+-- Our button's box gets the holder box's sizes, only the ones it has switched on (a stored but inactive height
+-- would make ours shorter than the game's button).
+function size_box(sb, holder, ref)
+    for _, f in ipairs({ "WidthOverride", "HeightOverride", "MinDesiredWidth", "MinDesiredHeight",
+                         "MaxDesiredWidth", "MaxDesiredHeight" }) do
+        pcall(function() sb["Clear" .. f](sb) end)
+    end
+    if wclass(holder) == "SizeBox" then
+        for _, f in ipairs({ "WidthOverride", "HeightOverride", "MinDesiredWidth", "MinDesiredHeight",
+                             "MaxDesiredWidth", "MaxDesiredHeight" }) do
+            local on = false
+            pcall(function() on = holder["bOverride_" .. f] == true end)
+            if on then sb["Set" .. f](sb, holder[f]) end
+        end
+        pcall(function()
+            log(string.format("holder box: width %s %.0f, height %s %.0f", tostring(holder.bOverride_WidthOverride),
+                holder.WidthOverride, tostring(holder.bOverride_HeightOverride), holder.HeightOverride))
+        end)
+    else
+        pcall(function() local z = ref:GetDesiredSize(); sb:SetWidthOverride(z.X); sb:SetHeightOverride(z.Y) end)
+    end
+end
+
 local function place(w, ref, tree)
     local holder, box, horizontal = slot_of(ref)
     local content = w
     local ok, err = pcall(function()
         local sb = StaticConstructObject(StaticFindObject("/Script/UMG.SizeBox"), tree)
-        local wo, ho = 0, 0
-        if wclass(holder) == "SizeBox" then wo, ho = holder.WidthOverride or 0, holder.HeightOverride or 0 end
-        if wo <= 0 or ho <= 0 then
-            pcall(function() local z = ref:GetDesiredSize(); if wo <= 0 then wo = z.X end; if ho <= 0 then ho = z.Y end end)
-        end
-        if wo > 0 then sb:SetWidthOverride(wo) end
-        if ho > 0 then sb:SetHeightOverride(ho) end
+        size_box(sb, holder, ref)
         sb:AddChild(w)
         content = sb
     end)
@@ -904,6 +922,10 @@ local function ensure_button(panel, screen)
         local eok, existing = pcall(find_existing, ref)
         if not eok then log("looking for an existing button: " .. tostring(existing)); existing = nil end
         if valid(existing) then
+            pcall(function()
+                local sb, holder = existing:GetParent(), slot_of(ref)
+                if wclass(sb) == "SizeBox" then size_box(sb, holder, ref) end
+            end)
             entry = { widget = existing, panel = panel, kind = kind, ref = ref, screen = screen }
             buttons[lname] = entry
         end
@@ -1157,7 +1179,7 @@ LoopAsync(500, function()
                         local e = ensure_button(panel, sc)
                         if e then
                             e.seen = os.clock(); found = e
-                            if not e.size_ok then
+                            if CONFIG.MATCH_SIZE and not e.size_ok then
                                 local ok, err = pcall(match_size, e)
                                 if not ok then e.size_ok = true; log("button size check failed: " .. tostring(err)) end
                             end

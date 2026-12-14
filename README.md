@@ -25,7 +25,7 @@ while charges are left.
 | --- | --- |
 | Hunts | Working, tested in game |
 | Raids | Same screens and code path as Hunts; not tested yet |
-| Dungeons (Goblin Bandits' Cave, ...) | Button on the dungeon screen; each room's monsters are defeated as you walk in, then the boss. Not tested yet |
+| Dungeons (Goblin Bandits' Cave, ...) | Working, tested in game (Corrupted Bedchamber): each room's monsters are defeated as you walk in, then the boss |
 
 ## Install
 
