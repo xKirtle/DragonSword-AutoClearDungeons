@@ -1,4 +1,4 @@
--- AutoClearProbe round 4: learn how Raids / Hunts (Suppression) / dungeons start, finish and pay out, so the AutoClear
+-- AutoClearProbe round 5 (dungeons): learn how Raids / Hunts (Suppression) / dungeons start, finish and pay out, so the AutoClear
 -- mod can hook the right places. Development only.
 --
 -- What it does:
@@ -12,7 +12,9 @@
 -- Everything goes to UE4SS.log.
 
 local MATCH = { "Dungeon", "Raid", "Suppres", "Boss", "Reward", "Result", "Crack", "Trial", "Cheat", "Clear",
-                "Matching", "WaitRoom", "Party", "Repeat" }
+                "Matching", "WaitRoom", "Party", "Repeat",
+                -- round 5: how dungeon rooms open their doors and lead to the boss
+                "Door", "Gate", "Room", "Stage", "Wave", "Phase", "Sector", "Trigger", "Spawner", "Mission" }
 local SKIP_FN = { "Tick", "Paint", "Anim", "Hover", "Unhover", "PreConstruct", "Construct", "Destruct", "OnMouse",
                   "GetDesired", "OnFocus", "NativeOnFocus", "BndEvt", "OnPaint", "ExecuteUbergraph" }
 local SKIP_CLASS = { "Niagara", "Anim", "Material", "Sound", "Slate", "MovieScene", "Chaos", "PCG", "Landscape", "WorldCrack" }
@@ -245,11 +247,9 @@ local function kill2(ar, tag)
     end
 end
 
--- Round 4: round 3 passed an empty kill tag and nothing happened; the game has Monster.HPKill / Monster.DestroyKill.
--- F9: kill by spawn group with Monster.HPKill; F8: with Monster.DestroyKill; F11: the old KillAllMonsters
+-- F9: defeat every monster spawned so far, by spawn group, with Monster.HPKill (the kill that counts as a win).
+-- (Monster.DestroyKill soft-locks a run and KillAllMonsters does nothing: both removed.)
 RegisterKeyBind(Key.F9, function() ExecuteInGameThread(function() kill2(nil, "Monster.HPKill") end) end)
-RegisterKeyBind(Key.F8, function() ExecuteInGameThread(function() kill2(nil, "Monster.DestroyKill") end) end)
-RegisterKeyBind(Key.F11, function() ExecuteInGameThread(function() kill(nil) end) end)
 
 local first_map = true
 RegisterLoadMapPostHook(function()
@@ -269,4 +269,4 @@ RegisterLoadMapPostHook(function()
 end)
 
 ExecuteInGameThread(function() scan(nil) end)
-log("round 4 loaded; F9 = kill by group (HPKill), F8 = (DestroyKill), F11 = KillAllMonsters; console: acp hook|state|find|dump|kill|killall|sys")
+log("round 5 loaded; F9 = defeat the spawned monsters (HPKill); console: acp hook|state|find|dump|kill|killall|sys")
