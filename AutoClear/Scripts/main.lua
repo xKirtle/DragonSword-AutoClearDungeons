@@ -33,7 +33,8 @@ local CONFIG = {
                                 -- "Gamepad_RightThumbstick" for RS / R3 (the Hunt screen already uses R3). Read directly, not through the game's bindings.
     PAD_ICON          = "/Game/Art/UI/InGame/Common/ControlKey/Icon_Pad_L_Push_Sprite.Icon_Pad_L_Push_Sprite",
                                 -- the key icon drawn on the button in controller mode (Icon_Pad_R_Push_Sprite for R3)
-    PAD_ICON_SCALE    = 0.8,    -- size of the L3 icon next to the game's own key icons (console: autoclear iconscale <n>)
+    PAD_ICON_SCALE    = 0.8,
+    PAD_ICON_OFFSET_Y = 4,      -- moves the L3 icon down (pixels) to line up with the game's round key icons    -- size of the L3 icon next to the game's own key icons (console: autoclear iconscale <n>)
     USE_DIALOG        = true,   -- the button opens a confirm dialog with charges and recharge timers first
     DIALOG_POPUP      = 48,     -- the game's popup type used for it (DENM_PopupPanelType 48 = PublicMultiPurpose)
     PAD_ACTION        = 0,      -- optional: a game UI action for the button instead (EActionInputType; 0 = none).
@@ -157,19 +158,19 @@ local dungeon_diff = {}   -- dungeon screen -> the difficulty tab last checked (
 
 -- Which difficulty tab is selected: whichever signal the tabs give (logged by dungeon_debug while this is worked out).
 local function selected_tab(panel)
-    local pname = panel:GetFullName()
-    local found = nil
+    -- only the selected tab shows its difficulty label under it
+    local shown = {}
     pcall(function()
-        local tabs = {}
-        panel.listCanvasBoxDifficult:ForEach(function(i, t) tabs[i] = t:get() end)
-        for i, t in ipairs(tabs) do
-            local c = false
-            pcall(function() c = t.DifficultTab:IsChecked() end)
-            if not c then pcall(function() c = t.DifficultTab.bMakeChecked == true end) end
-            if c and not found then found = i end
-        end
+        panel.listCanvasBoxDiffText:ForEach(function(i, t)
+            local w = t:get()
+            local vis = false
+            pcall(function() vis = w:IsVisible() and w:GetRenderOpacity() > 0.01 end)
+            pcall(function() local p = w:GetParent(); if vis and valid(p) then vis = p:IsVisible() end end)
+            if vis then shown[#shown + 1] = i end
+        end)
     end)
-    return found or dungeon_diff[pname]
+    if #shown == 1 then return shown[1] end
+    return dungeon_diff[panel:GetFullName()]
 end
 
 local function dungeon_key(panel)
@@ -226,7 +227,14 @@ local function dungeon_debug(panel, say)
     end)
     if not ok then say("   entries: error " .. tostring(err)) end
     ok, err = pcall(function()
-        panel.listCanvasBoxDiffText:ForEach(function(i, t) say(string.format("   difficulty %d: '%s'", i, tostring(text_of(t:get())))) end)
+        panel.listCanvasBoxDiffText:ForEach(function(i, t)
+            local w = t:get()
+            local v, pv = "?", "?"
+            pcall(function() v = tostring(w:IsVisible()) .. "/" .. tostring(w:GetVisibility()) .. "/" .. string.format("%.2f", w:GetRenderOpacity()) end)
+            pcall(function() pv = tostring(w:GetParent():IsVisible()) end)
+            say(string.format("   difficulty %d: '%s' visible %s, parent %s", i, tostring(text_of(w)), v, pv))
+        end)
+        say("   selected tab: " .. tostring(selected_tab(panel)))
         local decos = {}
         pcall(function() panel.listCanvasBoxDiffDeco:ForEach(function(i, d) decos[i] = d:get() end) end)
         panel.listCanvasBoxDifficult:ForEach(function(i, tab)
@@ -739,8 +747,16 @@ local function sync_icon(entry)
             ours.WidgetSwitcher:SetActiveWidgetIndex(theirs.WidgetSwitcher:GetActiveWidgetIndex())
         end
     end)
+    -- the left decoration sits behind the key icon: the game's round icons cover it, our L3 icon does not, so hide it
+    -- while a key icon shows
+    local key_shown = false
+    pcall(function() key_shown = tk:IsVisible() and tk.KeySwitcher:GetActiveWidgetIndex() == 2 end)
     for _, f in ipairs({ "DecoImage01", "DecoImage02" }) do
-        pcall(function() if ours[f]:GetVisibility() ~= theirs[f]:GetVisibility() then ours[f]:SetVisibility(theirs[f]:GetVisibility()) end end)
+        pcall(function()
+            local want = theirs[f]:GetVisibility()
+            if f == "DecoImage01" and key_shown and valid(pad_sprite) then want = 2 end   -- Hidden
+            if ours[f]:GetVisibility() ~= want then ours[f]:SetVisibility(want) end
+        end)
     end
     -- inside the key icon: the same parts shown as in Solo's, and the same image settings (size, tint) with our sprite
     for _, f in ipairs({ "ScaleBox_Root", "Pad_Horizon", "MainPad_Horizon", "Pad_Vertical", "MainPad_Vertical",
@@ -759,6 +775,7 @@ local function sync_icon(entry)
                     ok_[f]:SetColorAndOpacity(tk[f].ColorAndOpacity)
                     local sc = icon_scale or CONFIG.PAD_ICON_SCALE
                     ok_[f]:SetRenderScale({ X = sc, Y = sc })
+                    ok_[f]:SetRenderTranslation({ X = 0, Y = CONFIG.PAD_ICON_OFFSET_Y })   -- the sprite's art sits high
                     if f == "MainPad_Horizon" then
                         local z = ok_[f].Brush.ImageSize
                         log(string.format("L3 icon: size %.0fx%.0f, scale %.2f", z.X, z.Y, sc))
