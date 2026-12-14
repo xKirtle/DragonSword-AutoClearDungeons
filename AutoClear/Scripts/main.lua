@@ -244,7 +244,6 @@ end
 -- Wait for the boss to be in the dungeon, then win the run if it was started with Auto Clear.
 local function identify(r, tries)
     if run ~= r or r.boss then return end
-    pcall(hook_dungeon_functions)   -- Blueprint classes can finish loading after the map
     local boss = find_boss()
     if not boss then
         if tries < 30 then
@@ -255,6 +254,9 @@ local function identify(r, tries)
         return
     end
     r.boss = boss
+    -- once per run, with the boss in: its win trigger is loaded by now. (A full object scan: never repeat it every
+    -- second, that stutters the game and can hit objects being unloaded.)
+    pcall(hook_dungeon_functions)
     log(string.format("run: %s, boss %s (uid %s), %s", tostring(r.key), boss.name, tostring(boss.uid),
         r.armed and "Auto Clear" or "played by hand"))
     if not r.armed then return end
@@ -366,6 +368,8 @@ RegisterLoadMapPostHook(function()
             end
             local map = world:match("([^/%.%s]+)%.[^/%.%s]+$") or world
             run = { map = map, key = pending and pending.key, armed = pending and pending.armed or false }
+            -- only runs started from a Hunt / Raid screen; other dungeons are not handled (yet), leave them alone
+            if not pending then return log("dungeon not started from a Hunt / Raid screen: not tracked (" .. map .. ")") end
             identify(run, 0)
         end)
     end)
