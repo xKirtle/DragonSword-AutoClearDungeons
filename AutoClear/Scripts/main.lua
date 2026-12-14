@@ -34,6 +34,7 @@ local CONFIG = {
     PAD_ICON          = "/Game/Art/UI/InGame/Common/ControlKey/Icon_Pad_L_Push_Sprite.Icon_Pad_L_Push_Sprite",
                                 -- the key icon drawn on the button in controller mode (Icon_Pad_R_Push_Sprite for R3)
     PAD_ICON_SCALE    = 0.8,
+    PAD_ICON_SCALE_DUNGEON = 0.9,   -- the dungeon screens draw their key icons bigger
     PAD_ICON_OFFSET_Y = 4,      -- moves the L3 icon down (pixels) to line up with the game's round key icons    -- size of the L3 icon next to the game's own key icons (console: autoclear iconscale <n>)
     USE_DIALOG        = true,   -- the button opens a confirm dialog with charges and recharge timers first
     DIALOG_POPUP      = 48,     -- the game's popup type used for it (DENM_PopupPanelType 48 = PublicMultiPurpose)
@@ -773,7 +774,7 @@ local function sync_icon(entry)
                     ok_[f]:SetBrush(tk[f].Brush)
                     ok_[f]:SetBrushResourceObject(pad_sprite)
                     ok_[f]:SetColorAndOpacity(tk[f].ColorAndOpacity)
-                    local sc = icon_scale or CONFIG.PAD_ICON_SCALE
+                    local sc = icon_scale or (entry.kind == "Dungeon" and CONFIG.PAD_ICON_SCALE_DUNGEON) or CONFIG.PAD_ICON_SCALE
                     ok_[f]:SetRenderScale({ X = sc, Y = sc })
                     ok_[f]:SetRenderTranslation({ X = 0, Y = CONFIG.PAD_ICON_OFFSET_Y })   -- the sprite's art sits high
                     if f == "MainPad_Horizon" then
@@ -793,6 +794,58 @@ local function sync_icon(entry)
         entry.logged_mode = entry.mode
         log("   Auto Clear: " .. chain_text(ours))
     end
+end
+
+-- Give our button's box the size the reference button actually has on screen (the layout's own numbers can differ
+-- from what it ends up drawn at). Checked until it matches, then left alone.
+local function match_size(entry)
+    if entry.size_ok then return end
+    if not entry.size_started then entry.size_started = true; log("button size check started") end
+    local lib = StaticFindObject("/Script/UMG.Default__SlateBlueprintLibrary")
+    if not valid(lib) then pcall(function() lib = StaticFindObject("/Script/UMG.SlateBlueprintLibrary"):GetCDO() end) end
+    local box = entry.widget:GetParent()
+    if not (valid(box) and wclass(box) == "SizeBox") then
+        entry.size_ok = true
+        return log("button size check skipped: holder " .. (valid(box) and wclass(box) or "none"))
+    end
+    -- drawn size if the layout library is there, else the size the widget asks for
+    local measure = valid(lib) and function(w) return lib:GetLocalSize(w:GetCachedGeometry()) end
+                                or function(w) return w:GetDesiredSize() end
+    if not entry.size_how then entry.size_how = true; log("button size check: using " .. (valid(lib) and "drawn size" or "desired size")) end
+    local want = measure(entry.ref)
+    local have = measure(entry.widget)
+    if want.X < 1 or want.Y < 1 or have.X < 1 then                  -- not laid out yet
+        entry.size_waits = (entry.size_waits or 0) + 1
+        if entry.size_waits == 6 then log(string.format("button size check: still 0 (game %.0fx%.0f, ours %.0fx%.0f)", want.X, want.Y, have.X, have.Y)) end
+        return
+    end
+    if not entry.size_logged then
+        entry.size_logged = true
+        local function info(w)
+            local t = string.format("%.0fx%.0f", measure(w).X, measure(w).Y)
+            pcall(function() local r = w.RenderTransform; t = t .. string.format(" scale %.3f,%.3f shift %.1f,%.1f", r.Scale.X, r.Scale.Y, r.Translation.X, r.Translation.Y) end)
+            pcall(function() local p = w.Slot.Padding; t = t .. string.format(" pad %.0f/%.0f/%.0f/%.0f", p.Left, p.Top, p.Right, p.Bottom) end)
+            pcall(function() t = t .. " in " .. wclass(w:GetParent()) .. " " .. string.format("%.0fx%.0f", w:GetParent().WidthOverride, w:GetParent().HeightOverride) end)
+            for _, f in ipairs({ "SizeBox", "DButton" }) do
+                pcall(function()
+                    local c = w[f]; local r = c.RenderTransform
+                    t = t .. string.format(" | %s %.0fx%.0f scale %.3f", f, measure(c).X, measure(c).Y, r.Scale.Y)
+                end)
+            end
+            return t
+        end
+        log("game's button: " .. info(entry.ref))
+        log("our button:    " .. info(entry.widget))
+    end
+    if math.abs(want.X - have.X) < 1 and math.abs(want.Y - have.Y) < 1 then
+        entry.size_ok = true
+        return log(string.format("button size check: both %.0fx%.0f", want.X, want.Y))
+    end
+    box:SetWidthOverride(want.X)
+    box:SetHeightOverride(want.Y)
+    entry.size_tries = (entry.size_tries or 0) + 1
+    log(string.format("button size %.0fx%.0f -> %.0fx%.0f (as the game's button)", have.X, have.Y, want.X, want.Y))
+    if entry.size_tries >= 3 then entry.size_ok = true end
 end
 
 -- Auto Clear buttons already in the screen's layout (the screen survives being hidden, e.g. while picking a team,
@@ -1101,7 +1154,13 @@ LoopAsync(500, function()
                 pcall(function()
                     if valid(panel) and panel:IsVisible() then
                         local e = ensure_button(panel, sc)
-                        if e then e.seen = os.clock(); found = e end
+                        if e then
+                            e.seen = os.clock(); found = e
+                            if not e.size_ok then
+                                local ok, err = pcall(match_size, e)
+                                if not ok then e.size_ok = true; log("button size check failed: " .. tostring(err)) end
+                            end
+                        end
                     end
                 end)
             end
