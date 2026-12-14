@@ -67,7 +67,7 @@ What the game does underneath, and what was learned building Auto Clear. The gam
 ## Crashes to avoid
 
 Touching a widget the game is destroying crashes the game, and `pcall` cannot catch it (an access violation inside
-UE4SS). It happened twice:
+UE4SS). It has happened in these ways:
 
 - **Map loads.** Widgets cached from the Hunt screen were read every 50 ms while the dungeon loaded. Now every UI
   reference is dropped in `RegisterLoadMapPreHook`, and nothing touches the UI until the map is loaded.
@@ -77,7 +77,11 @@ UE4SS). It happened twice:
 - **Object scans in dungeons.** Scanning every object (`ForEachUObject`) once a second while waiting for a boss
   stuttered the game and crashed it in a dungeon. The mod no longer scans at all during play.
 
-Rule of thumb: hold widget references only while their screen is confirmed open, never poll `FindAllOf` fast, and
+- **Closed screens.** `IsVisible()` only reads a widget's own flag, and a closed screen keeps it. The mod kept
+  updating the button of a detached dungeon screen until garbage collection freed it about a minute later. A screen
+  now counts as open only if it and every parent up to a widget in the viewport are visible (`on_screen`).
+
+Rule of thumb: hold widget references only while their screen is confirmed open (attached, not just "visible"), never poll `FindAllOf` fast, and
 never scan every object during play.
 
 ## Skipping the run (planned)
