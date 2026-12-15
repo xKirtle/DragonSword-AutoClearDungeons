@@ -23,7 +23,7 @@ Not affiliated with the game's developer or publisher. Use at your own risk; bac
 | --- | --- |
 | Hunts | Working |
 | Dungeons (Goblin Bandits' Cave, Corrupted Bedchamber, ...) | Working |
-| Raids | Not tested yet |
+| Raids | Button and dialog working; skipping not tested yet |
 | Currency dungeons | Working |
 | Trait dungeons | Working |
 

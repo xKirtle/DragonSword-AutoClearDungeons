@@ -843,6 +843,10 @@ local SCREENS = {
     { cls = "DPanelDungeonRaid_C", kind = "Raid", layer = function(p) return p.LayerLobby end,
       ref = function(p) return p.LayerLobby.ButtonRight end, key = function(p) return menu_key(p, "Raid") end,
       start = function(p) p:OnReleasedSinglePlayButton() end },
+    -- the Raid screen the game actually uses (DPanelDungeonRaidV2, same DPanelBossBase layout as Hunts)
+    { cls = "DPanelDungeonRaidV2_C", kind = "Raid", layer = function(p) return p.LayerLobby end,
+      ref = function(p) return p.LayerLobby.ButtonRight end, key = function(p) return menu_key(p, "Raid") end,
+      start = function(p) p:OnReleasedSinglePlayButton() end },
     { cls = "DPanelDungeon_C", kind = "Dungeon", layer = function(p) return p end,
       ref = function(p) return p.DButton_Start end, key = dungeon_key,
       start = function(p) p:OnReleaseStartButton() end },
