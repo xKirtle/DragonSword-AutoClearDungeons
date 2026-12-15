@@ -15,12 +15,20 @@
 --  * Retry after an auto-won run auto-clears again (while charges are left). With AUTO_REPEAT the mod presses Retry
 --    itself until the hourly cap is reached or F6 is pressed.
 --
+--  * SKIP_RUN (needs the native part, dlls/main.dll): Start skips the run instead of playing it. The native part
+--    drives the game's built-in server through the same steps as a played run (enter, loading done, complete,
+--    leave) while blocking the game's travel to the dungeon, so the server grants the normal rewards, clear counts
+--    and quest progress without a loading screen. It needs the run's dungeon id, which it records when you start a
+--    run yourself; until then (or if the native part is missing) Start plays the run as above.
+--
 -- Keys: F6 stops auto-clearing (the current run and the repeats), F7 shows the status.
 -- Console (F10 or ~):  autoclear        status
 --                      autoclear list   every boss and difficulty with its clears
 --                      autoclear ui     log the lobby's widget layout (for placing the button)
 
 local CONFIG = {
+    SKIP_RUN          = true,   -- skip the run entirely (no loading screen) when the native part is installed and the
+                                -- dungeon id is known; false: always play the run and win it automatically
     CLEARS_TO_UNLOCK  = 3,      -- manual wins of a boss on a difficulty before Auto Clear works for it
     MAX_AUTO_PER_HOUR = 10,     -- auto-won runs allowed in any 60 minutes
     AUTO_REPEAT       = false,  -- press Retry by itself after an auto-won run (off: you press Retry, and a Retry
@@ -47,7 +55,7 @@ local CONFIG = {
 local KILL_TAG = "Monster.HPKill"
 local NOTICE_TRANSPARENT = 52   -- DENM_PopupPanelType::NoticeTransparent
 
-local data = { clears = {}, auto = {} }
+local data = { clears = {}, auto = {}, ids = {}, types = {} }
 local retry_auto = nil  -- when Retry was pressed on an auto-won run (os.clock)
 local arm_next = false -- set by the button just before it presses Single Play
 local pending = nil    -- { kind, key, armed } from Single Play until we are back in the open world
@@ -98,6 +106,10 @@ local function load_data()
         local a, b = line:match("^([^\t#][^\t]*)\t([^\t]+)$")
         if a == "auto" then
             if tonumber(b) then table.insert(data.auto, tonumber(b)) end
+        elseif a and a:sub(1, 3) == "id:" and tonumber(b) then
+            data.ids[a:sub(4)] = tonumber(b)
+        elseif a and a:sub(1, 5) == "type:" and tonumber(b) then
+            data.types[a:sub(6)] = tonumber(b)
         elseif a and tonumber(b) then
             data.clears[a] = tonumber(b)
         end
@@ -113,6 +125,14 @@ local function save_data()
     for k in pairs(data.clears) do keys[#keys + 1] = k end
     table.sort(keys)
     for _, k in ipairs(keys) do f:write(k, "\t", data.clears[k], "\n") end
+    -- the game's dungeon id and start type of each, recorded on manual wins (used to skip runs)
+    keys = {}
+    for k in pairs(data.ids) do keys[#keys + 1] = k end
+    table.sort(keys)
+    for _, k in ipairs(keys) do
+        f:write("id:", k, "\t", data.ids[k], "\n")
+        if data.types[k] then f:write("type:", k, "\t", data.types[k], "\n") end
+    end
     for _, t in ipairs(data.auto) do f:write("auto\t", t, "\n") end
     f:close()
 end
@@ -421,6 +441,14 @@ local function on_victory()
         schedule_retry(r)
     else
         data.clears[r.key] = (data.clears[r.key] or 0) + 1
+        -- the native part saw the game start this run: keep its dungeon id for skipping
+        if ACN_LastStart then
+            local ok, id, typ = pcall(ACN_LastStart)
+            if ok and id and id > 0 then
+                if data.ids[r.key] ~= id then log(string.format("%s: dungeon id %d (start type %d)", r.key, id, typ or -1)) end
+                data.ids[r.key], data.types[r.key] = id, typ
+            end
+        end
         save_data()
         if data.clears[r.key] == CONFIG.CLEARS_TO_UNLOCK then
             notice(r.key .. ": won " .. data.clears[r.key] .. " times, Auto Clear unlocked!")
@@ -964,9 +992,44 @@ end
 -- The confirm dialog: the game's own generic popup (opened through its popup system, so mouse and controller work
 -- as in any of its dialogs), retitled, with our text and the hourly charges, refreshed every half second.
 
+-- Skip mode is used when it is on, the native part is ready and this content's dungeon id is known. Start types 3
+-- and 4 are the game's single-player ones; anything else is played instead until skipping it has been tried.
+local function native_ready()
+    if not (CONFIG.SKIP_RUN and ACN_Ready and ACN_Skip) then return false end
+    local ok, ready = pcall(ACN_Ready)
+    return ok and ready
+end
+
+local function can_skip(key)
+    if not (key and data.ids[key] and native_ready()) then return false end
+    local t = data.types[key]
+    return t == 3 or t == 4
+end
+
+local SKIP_STEPS = { [1] = "entering", [2] = "loading", [3] = "completing", [-1] = "starting" }
+
+local function skip_run(key)
+    local id = data.ids[key]
+    log(string.format("skip: %s (dungeon id %d)", key, id))
+    local ok, code, stage = pcall(ACN_Skip, id)
+    local blocked = ""
+    pcall(function() blocked = ACN_Blocked() end)
+    log("skip: result " .. tostring(code) .. " at step " .. tostring(stage) .. "; blocked: " .. blocked)
+    if not ok then return notice("AutoClear: skipping failed (" .. tostring(code) .. ")") end
+    if code ~= 0 then
+        return notice(string.format("AutoClear: the game refused the run while %s (error %d).", SKIP_STEPS[stage] or "skipping", code))
+    end
+    table.insert(data.auto, os.time())
+    save_data()
+    notice(string.format("Auto Clear: %s cleared. Rewards added (%d charges left).", key:gsub("^[^|]*|%s*", ""), budget()))
+end
+
 local function start_run(entry)
     local left = budget()
     if left <= 0 then return notice("AutoClear: no charges left.") end
+    local key = nil
+    pcall(function() key = entry.screen.key(entry.panel) end)
+    if can_skip(key) then return skip_run(key) end
     arm_next = true
     local ok, err = pcall(function() entry.screen.start(entry.panel) end)
     if not ok then arm_next = false; notice("AutoClear: could not start the run (" .. tostring(err) .. ")") end
@@ -990,6 +1053,9 @@ local function dialog_text(key)
         return table.concat(lines, "\n"), left, true
     end
     lines[#lines + 1] = string.format("Charges: %d / %d", left, CONFIG.MAX_AUTO_PER_HOUR)
+    if native_ready() then
+        lines[#lines + 1] = can_skip(key) and "Instant: no loading screen" or "Plays the run (win once more to make it instant)"
+    end
     if left < CONFIG.MAX_AUTO_PER_HOUR and #data.auto > 0 then
         local oldest, newest = data.auto[1], data.auto[1]
         for _, t in ipairs(data.auto) do oldest = math.min(oldest, t); newest = math.max(newest, t) end
@@ -1298,3 +1364,11 @@ load_data()
 log(string.format("loaded: %d wins unlock Auto Clear, %d auto-clears an hour; F6 stops, F7 status",
     CONFIG.CLEARS_TO_UNLOCK, CONFIG.MAX_AUTO_PER_HOUR))
 ExecuteInGameThread(function() pcall(hook_dungeon_functions) end)
+-- The native part registers its functions just after this script has run.
+ExecuteWithDelay(1500, function()
+    if ACN_Status then
+        log("native part: " .. tostring(ACN_Status()) .. (CONFIG.SKIP_RUN and "" or " (SKIP_RUN is off)"))
+    else
+        log("native part not installed: Auto Clear plays runs instead of skipping them")
+    end
+end)

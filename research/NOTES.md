@@ -49,3 +49,17 @@ dungeon directly.
 - `xref.py <addr>...`: finds direct calls/jumps to an address (numpy).
 - `idscan.py <id>...`: finds instructions using a packet ID as an immediate.
 - Ghidra 12.2 (Java 25) project in `C:\Users\User\Tools\ghidra_proj`, for decompiling.
+
+## Teleports (15 Dec 2026)
+
+Entering a run (`Enter_i`, teleport type 5) and leaving it (`Leave_i`, type 2) each leave a **pending teleport** on the
+server (player+8+0x90 = type). A second teleport while one is pending fails with 0xbc4. The game clears it by sending
+`GC2WS_TELEPORT_COMPLETED_REQ` (id 1241, no fields) once the new map is loaded:
+
+- client sender `FUN_146087e00()` (no arguments; offline it calls the server directly), called from the client's
+  `WS2GC_TELEPORT_RES` handler `FUN_146025a10` after the travel
+- server `FUN_14656b8d0(player)` → `FUN_146579770(player+8)`: a switch on the pending type (5/6: move the server-side
+  player into the dungeon instance; 2/3/8/9/0xb: back to the field), then clears the pending type
+
+So a skip is: SoloEnter → TELEPORT_COMPLETED → LoadingDone → Complete → Leave → TELEPORT_COMPLETED, with the client
+handlers for CONNECT, LOADING, GAME_END, LEAVE_RES and TELEPORT_RES blocked so the game does not travel.

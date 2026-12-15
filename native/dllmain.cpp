@@ -1,0 +1,443 @@
+// AutoClear native part: skips a solo run by driving the game's built-in server directly.
+//
+// The Steam build runs its game server in-process. A solo run on that server is: enter, teleport
+// completed, loading done, complete, leave, teleport completed. The server answers by calling the game's
+// message handlers directly; four of those make the game travel (to the dungeon and back) and one shows
+// the result screen. While a skip runs those five are blocked, and the mod sends the two "teleport
+// completed" messages the game would send after each travel, so the server is left exactly as after a
+// played run: rewards, clear counts and quest progress granted, no teleport pending, player in the field.
+//
+// Everything is found by byte pattern at load. If any pattern is missing (a game update), the mod
+// reports it and refuses to skip: the Lua mod then keeps using its normal "play and win" mode.
+//
+// Lua functions, registered into the AutoClear Lua mod when it starts:
+//   ACN_Ready()        -> bool             all patterns found and hooks installed
+//   ACN_Status()       -> string           what was found, for the log
+//   ACN_LastStart()    -> id, type          dungeon id and start type of the last run the game started
+//   ACN_Skip(id)       -> code, stage       0,0 on success; else the server's error code and the step
+//                                           that failed (1 enter, 2 loading, 3 complete, -1 not ready)
+//   ACN_Blocked()      -> string           which game handlers the last skip blocked, for testing
+// ACN_Skip must be called on the game thread (from ExecuteInGameThread or a hook callback).
+
+#include <Mod/CppUserModBase.hpp>
+#include <DynamicOutput/DynamicOutput.hpp>
+#include <LuaMadeSimple/LuaMadeSimple.hpp>
+#include <polyhook2/Detour/NatDetour.hpp>
+
+#include <Windows.h>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+using namespace RC;
+
+namespace
+{
+    // ---------------------------------------------------------------- pattern scanning
+
+    struct Pattern
+    {
+        const char* name;
+        const char* bytes; // "48 8B ?? ..."
+    };
+
+    // Function starts (game build of 2026-12-10). See research/NOTES.md.
+    constexpr Pattern P_SoloEnter{"SoloEnter", "48 89 74 24 10 57 48 83 EC 20 48 8B F1 8B FA 48 8B 49 40 48"};
+    constexpr Pattern P_LoadingDone{"LoadingDone", "48 83 EC 28 48 8B 41 48 48 85 C0 75 0A B8 7A 17 00 00 48 83"};
+    constexpr Pattern P_Complete{"Complete", "40 55 41 54 48 81 EC B8 00 00 00 48 8B 41 48 45 33 E4 48 8B"};
+    constexpr Pattern P_Leave{"Leave", "40 55 56 48 8D 6C 24 B1 48 81 EC 88 00 00 00 48 8B 41 48 48"};
+    constexpr Pattern P_OnConnect{"OnConnect", "4C 8B DC 53 56 48 81 EC B8 01 00 00 48 8B 05 ?? ?? ?? ?? 48"};
+    constexpr Pattern P_OnLoading{"OnLoading", "40 53 48 83 EC 30 83 79 28 00 49 8B C0 48 8B DA 75 34 45 33"};
+    constexpr Pattern P_OnGameEnd{"OnGameEnd", "4C 8B DC 55 56 57 41 56 41 57 49 8D AB 88 FE FF FF 48 81 EC"};
+    constexpr Pattern P_OnLeaveRes{"OnLeaveRes", "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 83 79 30 00 49 8B F0"};
+    constexpr Pattern P_OnTeleportRes{"OnTeleportRes", "48 8B C4 4C 89 40 18 48 89 48 08 55 48 8D 68 A1 48 81 EC E0"};
+    // The game's sender for TELEPORT_COMPLETED_REQ (id 1241 = 0x4D9 at the end).
+    constexpr Pattern P_SendTeleportCompleted{
+            "SendTeleportCompleted",
+            "48 89 5C 24 08 57 48 83 EC 40 33 D2 48 8D 4C 24 20 E8 ?? ?? ?? ?? 48 8D 05 ?? ?? ?? ?? 48 89 44 24 20 E8 ?? ?? ?? ?? "
+            "84 C0 74 5C 48 8B 05 ?? ?? ?? ?? 48 8B 58 30 48 8B 48 28 48 85 DB 74 04 F0 FF 43 08 48 85 C9 74 0A 48 8D 54 24 20 "
+            "E8 ?? ?? ?? ?? 48 85 DB 74 3F BF FF FF FF FF 8B C7 F0 0F C1 43 08 83 F8 01 75 2E 48 8B 03 48 8B CB FF 10 F0 0F C1 "
+            "7B 0C 83 FF 01 75 1C 48 8B 03 8B D7 48 8B CB FF 50 08 EB 0F B9 D9 04"};
+    constexpr Pattern P_SendMatchingStart{
+            "SendMatchingStart",
+            "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 20 55 41 56 41 57 48 8D AC 24 70 FE FF FF 48 81 EC 90 02 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 85 80 01 00 00 48 8B"};
+    // Every client "send" function loads the in-process server holder like this; the rip-relative
+    // operand of the 'mov rax' (offset 4) is the holder's global.
+    constexpr Pattern P_Holder{"ServerHolder", "84 C0 74 ?? 48 8B 05 ?? ?? ?? ?? 48 8B 58 30 48 8B 48 28"};
+    constexpr int HOLDER_MOV_OFFSET = 4;
+
+    struct Text
+    {
+        uint8_t* begin{};
+        uint8_t* end{};
+    };
+
+    auto main_text() -> Text
+    {
+        auto base = reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr));
+        auto dos = reinterpret_cast<IMAGE_DOS_HEADER*>(base);
+        auto nt = reinterpret_cast<IMAGE_NT_HEADERS64*>(base + dos->e_lfanew);
+        auto sec = IMAGE_FIRST_SECTION(nt);
+        for (WORD i = 0; i < nt->FileHeader.NumberOfSections; ++i, ++sec)
+        {
+            if (memcmp(sec->Name, ".text", 5) == 0)
+            {
+                return {base + sec->VirtualAddress, base + sec->VirtualAddress + sec->Misc.VirtualSize};
+            }
+        }
+        return {};
+    }
+
+    auto parse(const char* s) -> std::vector<int>
+    {
+        std::vector<int> out;
+        while (*s)
+        {
+            if (*s == ' ') { ++s; continue; }
+            if (s[0] == '?') { out.push_back(-1); s += (s[1] == '?') ? 2 : 1; continue; }
+            out.push_back(static_cast<int>(strtoul(std::string(s, 2).c_str(), nullptr, 16)));
+            s += 2;
+        }
+        return out;
+    }
+
+    // All matches of a pattern in the game's code.
+    auto find_all(const Text& t, const Pattern& p, size_t limit = 64) -> std::vector<uint8_t*>
+    {
+        std::vector<uint8_t*> hits;
+        auto pat = parse(p.bytes);
+        if (pat.empty() || !t.begin) return hits;
+        const size_t n = pat.size();
+        const int first = pat[0];
+        for (uint8_t* cur = t.begin; cur + n <= t.end; ++cur)
+        {
+            if (first >= 0 && *cur != first) continue;
+            size_t k = 1;
+            for (; k < n; ++k)
+            {
+                if (pat[k] >= 0 && cur[k] != pat[k]) break;
+            }
+            if (k == n)
+            {
+                hits.push_back(cur);
+                if (hits.size() >= limit) break;
+            }
+        }
+        return hits;
+    }
+
+    // ---------------------------------------------------------------- game functions
+
+    using SoloEnterFn = uint64_t (*)(uintptr_t mgr, uint32_t dungeon_id);
+    using LoadingDoneFn = uint64_t (*)(uintptr_t mgr);
+    using CompleteFn = int32_t (*)(uintptr_t mgr);
+    using LeaveFn = uint32_t (*)(uintptr_t mgr);
+    using HandlerFn = void (*)(uintptr_t packet, uintptr_t a2, uintptr_t a3);
+    using SendMatchingStartFn = void (*)(uint32_t id, uint32_t type, uintptr_t a3, uint8_t a4, uintptr_t a5);
+    using SendTeleportCompletedFn = void (*)();
+
+    SoloEnterFn g_solo_enter{};
+    LoadingDoneFn g_loading_done{};
+    CompleteFn g_complete{};
+    LeaveFn g_leave{};
+    SendTeleportCompletedFn g_send_teleport_completed{};
+    uintptr_t* g_holder{}; // address of the global pointer to the in-process server holder
+
+    // Trampolines to the original handlers.
+    uint64_t t_on_connect{}, t_on_loading{}, t_on_game_end{}, t_on_leave_res{}, t_on_teleport_res{}, t_send_matching{};
+    std::vector<std::unique_ptr<PLH::NatDetour>> g_detours;
+
+    bool g_ready{};
+    std::string g_status{"not started"};
+
+    // Skip state. The server calls the handlers synchronously during a skip; the grace window covers
+    // any it might send a moment later.
+    bool g_skipping{};
+    ULONGLONG g_block_until{};
+    std::string g_blocked_log;
+
+    uint32_t g_last_id{};
+    uint32_t g_last_type{};
+
+    // Dungeon manager of the local player: holder -> player (+0x28) -> manager (+0x1518).
+    constexpr uintptr_t HOLDER_PLAYER = 0x28;
+    constexpr uintptr_t PLAYER_DUNGEON_MANAGER = 0x1518;
+
+    auto dungeon_manager() -> uintptr_t
+    {
+        if (!g_holder) return 0;
+        uintptr_t holder = *g_holder;
+        if (!holder) return 0;
+        uintptr_t player = *reinterpret_cast<uintptr_t*>(holder + HOLDER_PLAYER);
+        return player ? player + PLAYER_DUNGEON_MANAGER : 0;
+    }
+
+    auto blocking() -> bool
+    {
+        return g_skipping || GetTickCount64() < g_block_until;
+    }
+
+    auto note_blocked(const char* what, uintptr_t packet, int ret_offset) -> void
+    {
+        if (!g_blocked_log.empty()) g_blocked_log += ", ";
+        g_blocked_log += what;
+        if (ret_offset >= 0 && packet)
+        {
+            g_blocked_log += "(ret " + std::to_string(*reinterpret_cast<int32_t*>(packet + ret_offset)) + ")";
+        }
+    }
+
+    // ---------------------------------------------------------------- hooks
+
+    auto hk_on_connect(uintptr_t p, uintptr_t a2, uintptr_t a3) -> void
+    {
+        if (blocking()) { note_blocked("connect", p, -1); return; }
+        PLH::FnCast(t_on_connect, &hk_on_connect)(p, a2, a3);
+    }
+
+    auto hk_on_loading(uintptr_t p, uintptr_t a2, uintptr_t a3) -> void
+    {
+        if (blocking()) { note_blocked("loading", p, 0x28); return; }
+        PLH::FnCast(t_on_loading, &hk_on_loading)(p, a2, a3);
+    }
+
+    auto hk_on_game_end(uintptr_t p, uintptr_t a2, uintptr_t a3) -> void
+    {
+        if (blocking())
+        {
+            note_blocked("result", p, 0x58);
+            if (p)
+            {
+                g_blocked_log += " type " + std::to_string(*reinterpret_cast<uint8_t*>(p + 0x60));
+            }
+            return;
+        }
+        PLH::FnCast(t_on_game_end, &hk_on_game_end)(p, a2, a3);
+    }
+
+    auto hk_on_leave_res(uintptr_t p, uintptr_t a2, uintptr_t a3) -> void
+    {
+        if (blocking()) { note_blocked("leave", p, 0x30); return; }
+        PLH::FnCast(t_on_leave_res, &hk_on_leave_res)(p, a2, a3);
+    }
+
+    auto hk_on_teleport_res(uintptr_t p, uintptr_t a2, uintptr_t a3) -> void
+    {
+        if (blocking()) { note_blocked("teleport", p, 0x30); return; }
+        PLH::FnCast(t_on_teleport_res, &hk_on_teleport_res)(p, a2, a3);
+    }
+
+    auto hk_send_matching(uint32_t id, uint32_t type, uintptr_t a3, uint8_t a4, uintptr_t a5) -> void
+    {
+        g_last_id = id;
+        g_last_type = type & 0xff;
+        PLH::FnCast(t_send_matching, &hk_send_matching)(id, type, a3, a4, a5);
+    }
+
+    auto detour(uint8_t* target, void* hook, uint64_t* tramp) -> bool
+    {
+        auto d = std::make_unique<PLH::NatDetour>(reinterpret_cast<uint64_t>(target), reinterpret_cast<uint64_t>(hook), tramp);
+        if (!d->hook()) return false;
+        g_detours.push_back(std::move(d));
+        return true;
+    }
+
+    // ---------------------------------------------------------------- setup
+
+    auto setup() -> void
+    {
+        Text t = main_text();
+        std::string missing;
+        auto one = [&](const Pattern& p) -> uint8_t* {
+            auto hits = find_all(t, p, 2);
+            if (hits.size() != 1)
+            {
+                missing += std::string(missing.empty() ? "" : ", ") + p.name + (hits.empty() ? " (no match)" : " (several matches)");
+                return nullptr;
+            }
+            return hits[0];
+        };
+
+        auto solo_enter = one(P_SoloEnter);
+        auto loading_done = one(P_LoadingDone);
+        auto complete = one(P_Complete);
+        auto leave = one(P_Leave);
+        auto on_connect = one(P_OnConnect);
+        auto on_loading = one(P_OnLoading);
+        auto on_game_end = one(P_OnGameEnd);
+        auto on_leave_res = one(P_OnLeaveRes);
+        auto send_matching = one(P_SendMatchingStart);
+        auto on_teleport_res = one(P_OnTeleportRes);
+        auto send_teleport_completed = one(P_SendTeleportCompleted);
+
+        // The holder global: every match must point at the same address.
+        uintptr_t* holder = nullptr;
+        for (auto hit : find_all(t, P_Holder))
+        {
+            auto ins = hit + HOLDER_MOV_OFFSET;
+            auto disp = *reinterpret_cast<int32_t*>(ins + 3);
+            auto addr = reinterpret_cast<uintptr_t*>(ins + 7 + disp);
+            if (!holder) holder = addr;
+            else if (holder != addr) { holder = nullptr; missing += std::string(missing.empty() ? "" : ", ") + "ServerHolder (ambiguous)"; break; }
+        }
+        if (!holder && missing.find("ServerHolder") == std::string::npos)
+        {
+            missing += std::string(missing.empty() ? "" : ", ") + "ServerHolder (no match)";
+        }
+
+        if (!missing.empty())
+        {
+            g_status = "patterns not found: " + missing;
+            return;
+        }
+
+        g_solo_enter = reinterpret_cast<SoloEnterFn>(solo_enter);
+        g_loading_done = reinterpret_cast<LoadingDoneFn>(loading_done);
+        g_complete = reinterpret_cast<CompleteFn>(complete);
+        g_leave = reinterpret_cast<LeaveFn>(leave);
+        g_send_teleport_completed = reinterpret_cast<SendTeleportCompletedFn>(send_teleport_completed);
+        g_holder = holder;
+
+        bool ok = detour(on_connect, reinterpret_cast<void*>(&hk_on_connect), &t_on_connect) &&
+                  detour(on_loading, reinterpret_cast<void*>(&hk_on_loading), &t_on_loading) &&
+                  detour(on_game_end, reinterpret_cast<void*>(&hk_on_game_end), &t_on_game_end) &&
+                  detour(on_leave_res, reinterpret_cast<void*>(&hk_on_leave_res), &t_on_leave_res) &&
+                  detour(on_teleport_res, reinterpret_cast<void*>(&hk_on_teleport_res), &t_on_teleport_res) &&
+                  detour(send_matching, reinterpret_cast<void*>(&hk_send_matching), &t_send_matching);
+        if (!ok)
+        {
+            for (auto& d : g_detours) d->unHook();
+            g_detours.clear();
+            g_status = "could not install hooks";
+            return;
+        }
+
+        auto base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
+        char buf[256];
+        snprintf(buf, sizeof(buf), "ready (enter +%llX, complete +%llX, holder +%llX)",
+                 static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(solo_enter) - base),
+                 static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(complete) - base),
+                 static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(holder) - base));
+        g_status = buf;
+        g_ready = true;
+    }
+
+    // ---------------------------------------------------------------- the skip
+
+    // Returns {code, stage}. Stage: 0 ok, 1 enter, 2 loading, 3 complete, -1 not ready / no player.
+    auto skip(uint32_t dungeon_id) -> std::pair<int64_t, int32_t>
+    {
+        if (!g_ready) return {-1, -1};
+        uintptr_t mgr = dungeon_manager();
+        if (!mgr) return {-2, -1};
+
+        g_blocked_log.clear();
+        g_skipping = true;
+
+        int64_t code = static_cast<int64_t>(g_solo_enter(mgr, dungeon_id) & 0xffffffff);
+        int32_t stage = 0;
+        if (code != 0)
+        {
+            stage = 1; // the server undoes a failed enter itself
+        }
+        else
+        {
+            // The game sends this once the dungeon map has loaded; it clears the server's pending
+            // teleport and moves the server-side player into the dungeon.
+            g_send_teleport_completed();
+            code = static_cast<int64_t>(g_loading_done(mgr) & 0xffffffff);
+            if (code != 0) stage = 2;
+            else
+            {
+                code = g_complete(mgr);
+                if (code != 0) stage = 3;
+            }
+            g_leave(mgr);                // always end the run on the server
+            g_send_teleport_completed(); // and finish its teleport back to the field
+        }
+
+        g_skipping = false;
+        g_block_until = GetTickCount64() + 3000;
+        return {code, stage};
+    }
+} // namespace
+
+class AutoClearNative : public CppUserModBase
+{
+  public:
+    AutoClearNative() : CppUserModBase()
+    {
+        ModName = STR("AutoClear");
+        ModVersion = STR("1.0");
+        ModDescription = STR("Skips solo runs through the game's built-in server");
+        ModAuthors = STR("AutoClear");
+        setup();
+        Output::send<LogLevel::Normal>(STR("[AutoClear native] {}\n"), to_wstring(g_status));
+    }
+
+    ~AutoClearNative() override
+    {
+        for (auto& d : g_detours) d->unHook();
+        g_detours.clear();
+    }
+
+    auto on_lua_start(StringViewType mod_name,
+                      LuaMadeSimple::Lua& lua,
+                      LuaMadeSimple::Lua&,
+                      LuaMadeSimple::Lua&,
+                      LuaMadeSimple::Lua*) -> void override
+    {
+        if (mod_name != STR("AutoClear")) return;
+
+        lua.register_function("ACN_Ready", [](const LuaMadeSimple::Lua& l) -> int {
+            l.set_bool(g_ready);
+            return 1;
+        });
+        lua.register_function("ACN_Status", [](const LuaMadeSimple::Lua& l) -> int {
+            l.set_string(g_status);
+            return 1;
+        });
+        lua.register_function("ACN_LastStart", [](const LuaMadeSimple::Lua& l) -> int {
+            l.set_integer(g_last_id);
+            l.set_integer(g_last_type);
+            return 2;
+        });
+        lua.register_function("ACN_Blocked", [](const LuaMadeSimple::Lua& l) -> int {
+            l.set_string(g_blocked_log);
+            return 1;
+        });
+        lua.register_function("ACN_Skip", [](const LuaMadeSimple::Lua& l) -> int {
+            if (!l.is_integer())
+            {
+                l.throw_error("ACN_Skip(id): id must be an integer");
+            }
+            auto id = static_cast<uint32_t>(l.get_integer());
+            auto [code, stage] = skip(id);
+            l.set_integer(code);
+            l.set_integer(stage);
+            return 2;
+        });
+    }
+
+  private:
+    static auto to_wstring(const std::string& s) -> std::wstring
+    {
+        return std::wstring(s.begin(), s.end());
+    }
+};
+
+#define AUTOCLEAR_API __declspec(dllexport)
+extern "C"
+{
+    AUTOCLEAR_API CppUserModBase* start_mod()
+    {
+        return new AutoClearNative();
+    }
+
+    AUTOCLEAR_API void uninstall_mod(CppUserModBase* mod)
+    {
+        delete mod;
+    }
+}

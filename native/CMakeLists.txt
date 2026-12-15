@@ -1,0 +1,21 @@
+# AutoClear native part, built as a UE4SS C++ mod.
+#
+# Needs RE-UE4SS at the commit the game's UE4SS was built from (v4.0.0, 30afe5ff), with submodules.
+# Configure from this folder:
+#   cmake -B build -G "Visual Studio 17 2022" -DRE_UE4SS_DIR=C:/Users/User/Tools/RE-UE4SS
+#   cmake --build build --config Game__Shipping__Win64 --target AutoClearNative
+# The DLL goes into the game as Mods/AutoClear/dlls/main.dll (tools/install.ps1 copies it).
+cmake_minimum_required(VERSION 3.22)
+
+if(NOT TARGET UE4SS)
+    project(AutoClearNativeBuild)
+    if(NOT RE_UE4SS_DIR)
+        message(FATAL_ERROR "Set RE_UE4SS_DIR to a RE-UE4SS checkout (v4.0.0, 30afe5ff)")
+    endif()
+    add_subdirectory(${RE_UE4SS_DIR} RE-UE4SS)
+endif()
+
+add_library(AutoClearNative SHARED dllmain.cpp)
+target_include_directories(AutoClearNative PRIVATE .)
+target_link_libraries(AutoClearNative PUBLIC UE4SS)
+set_target_properties(AutoClearNative PROPERTIES OUTPUT_NAME main)
