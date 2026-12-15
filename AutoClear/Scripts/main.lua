@@ -15,11 +15,12 @@
 --  * Retry after an auto-won run auto-clears again (while charges are left). With AUTO_REPEAT the mod presses Retry
 --    itself until the hourly cap is reached or F6 is pressed.
 --
---  * SKIP_RUN (needs the native part, dlls/main.dll): Start skips the run instead of playing it. The native part
---    drives the game's built-in server through the same steps as a played run (enter, loading done, complete,
---    leave) while blocking the game's travel to the dungeon, so the server grants the normal rewards, clear counts
---    and quest progress without a loading screen. It needs the run's dungeon id, which it records when you start a
---    run yourself; until then (or if the native part is missing) Start plays the run as above.
+--  * Skipping (the default; needs the native part, dlls/main.dll): Start skips the run instead of playing it. The
+--    native part drives the game's built-in server through the same steps as a played run (enter, loading done,
+--    complete, leave) while blocking the game's travel to the dungeon, so the server grants the normal rewards,
+--    clear counts and quest progress without a loading screen. It reads the run's dungeon id from the open screen
+--    (or uses the id recorded from a run you started yourself). When a run can't be skipped the dialog says why;
+--    runs are only ever played (the description above) with PLAY_RUNS = true.
 --
 -- Keys: F6 stops auto-clearing (the current run and the repeats), F7 shows the status.
 -- Console (F10 or ~):  autoclear        status
@@ -27,8 +28,9 @@
 --                      autoclear ui     log the lobby's widget layout (for placing the button)
 
 local CONFIG = {
-    SKIP_RUN          = true,   -- skip the run entirely (no loading screen) when the native part is installed and the
-                                -- dungeon id is known; false: always play the run and win it automatically
+    PLAY_RUNS         = false,  -- false: skip runs (no loading screen; needs the native part). true: play each run
+                                -- and win it automatically instead (dungeons: rooms are cleared as you walk in). A
+                                -- last resort for when skipping stops working after a game update.
     CLEARS_TO_UNLOCK  = 3,      -- manual wins of a boss on a difficulty before Auto Clear works for it
     MAX_AUTO_PER_HOUR = 10,     -- auto-won runs allowed in any 60 minutes
     AUTO_REPEAT       = false,  -- press Retry by itself after an auto-won run (off: you press Retry, and a Retry
@@ -1005,18 +1007,33 @@ end
 -- The confirm dialog: the game's own generic popup (opened through its popup system, so mouse and controller work
 -- as in any of its dialogs), retitled, with our text and the hourly charges, refreshed every half second.
 
--- Skip mode is used when it is on, the native part is ready and this content's dungeon id is known. Start types 3
--- and 4 are the game's single-player ones; anything else is played instead until skipping it has been tried.
+-- Skipping needs the native part and the run's dungeon id: read from the open screen, or recorded when you started
+-- the run yourself. Start types 3 and 4 are the game's single-player ones; Hunts and dungeons start with 4, other
+-- content needs a run started by hand first so its start type is known.
 local function native_ready()
-    if not (CONFIG.SKIP_RUN and ACN_Ready and ACN_Skip) then return false end
+    if CONFIG.PLAY_RUNS or not (ACN_Ready and ACN_Skip) then return false end
     local ok, ready = pcall(ACN_Ready)
     return ok and ready
 end
 
-local function can_skip(key)
-    if not (key and data.ids[key] and native_ready()) then return false end
-    local t = data.types[key]
-    return t == 3 or t == 4
+-- id, start type (nil, reason when the run can't be skipped)
+local function skip_target(entry, key)
+    if not native_ready() then return nil, "native" end
+    local id = nil
+    if ACN_ScreenId and entry and valid(entry.panel) then
+        pcall(function() id = ACN_ScreenId(entry.panel:GetAddress()) end)
+        if id == 0 then id = nil end
+    end
+    local recorded = key and data.ids[key]
+    if id and recorded and id ~= recorded then
+        log(string.format("%s: screen says dungeon id %d, recorded %d; using the screen's", key, id, recorded))
+    end
+    id = id or recorded
+    if not id then return nil, "id" end
+    local t = key and data.types[key]
+    if not t and key and (key:match("^Hunt") or key:match("^Dungeon")) then t = 4 end
+    if t ~= 3 and t ~= 4 then return nil, "id" end
+    return id, t
 end
 
 -- The game's own "items received" popup (DENM_PopupPanelType 23 = ItemNotice, widget DPopupItemNotice), filled by
@@ -1068,8 +1085,7 @@ end
 
 local SKIP_STEPS = { [1] = "entering", [2] = "loading", [3] = "completing", [-1] = "starting" }
 
-local function skip_run(key)
-    local id = data.ids[key]
+local function skip_run(key, id)
     log(string.format("skip: %s (dungeon id %d)", key, id))
     local ok, code, stage = pcall(ACN_Skip, id)
     local blocked = ""
@@ -1094,13 +1110,18 @@ local function start_run(entry)
     if left <= 0 then return notice("AutoClear: no charges left.") end
     local key = nil
     pcall(function() key = entry.screen.key(entry.panel) end)
-    if can_skip(key) then return skip_run(key) end
+    if not CONFIG.PLAY_RUNS then
+        local id, why = skip_target(entry, key)
+        if id then return skip_run(key, id) end
+        return notice(why == "native" and "AutoClear: can't skip runs, the native part did not load (see the README)."
+            or "AutoClear: can't skip this run yet: win it once in Solo Mode.")
+    end
     arm_next = true
     local ok, err = pcall(function() entry.screen.start(entry.panel) end)
     if not ok then arm_next = false; notice("AutoClear: could not start the run (" .. tostring(err) .. ")") end
 end
 
-local function dialog_text(key)
+local function dialog_text(key, entry)
     local left = budget()
     local now = os.time()
     local lines = {}
@@ -1118,8 +1139,18 @@ local function dialog_text(key)
         return table.concat(lines, "\n"), left, true
     end
     lines[#lines + 1] = string.format("Charges: %d / %d", left, CONFIG.MAX_AUTO_PER_HOUR)
-    if native_ready() then
-        lines[#lines + 1] = can_skip(key) and "Instant: no loading screen" or "Plays the run (win once more to make it instant)"
+    if not CONFIG.PLAY_RUNS then
+        local id, why = skip_target(entry, key)
+        if not id then
+            lines[#lines + 1] = ""
+            if why == "native" then
+                lines[#lines + 1] = "Can't skip runs: the mod's native part did not load."
+                lines[#lines + 1] = "Set PLAY_RUNS = true in the mod to play runs instead."
+            else
+                lines[#lines + 1] = "Can't skip this run yet: win it once in Solo Mode."
+            end
+            return table.concat(lines, "\n"), left, true
+        end
     end
     if left < CONFIG.MAX_AUTO_PER_HOUR and #data.auto > 0 then
         local oldest, newest = data.auto[1], data.auto[1]
@@ -1162,7 +1193,7 @@ local function dialog_refresh(d)
     local alive = false
     pcall(function() alive = valid(p) and p:IsVisible() end)
     if not alive then return false end
-    local text, left, locked = dialog_text(d.key)
+    local text, left, locked = dialog_text(d.key, d.entry)
     d.locked = locked
     local label = (left > 0 and not locked) and "Start" or "OK"
     local shown, button = text_of(p.DescriptionText), nil
@@ -1174,7 +1205,12 @@ end
 local function open_dialog(entry, key)
     -- one at a time: while a dialog is still on screen (or closing), ignore the button
     if #find_dialog_popups() > 0 then return log("a dialog is still on screen") end
-    local text, _, locked = dialog_text(key)
+    if ACN_ScreenId and valid(entry.panel) then
+        local id = 0
+        pcall(function() id = ACN_ScreenId(entry.panel:GetAddress()) end)
+        log(string.format("%s: screen id %d (recorded %s)", tostring(key), id or 0, tostring(data.ids[key])))
+    end
+    local text, _, locked = dialog_text(key, entry)
     local function fallback(why)
         log(why)
         if locked then return notice("AutoClear: " .. text:gsub("\n+", " ")) end
@@ -1432,8 +1468,8 @@ ExecuteInGameThread(function() pcall(hook_dungeon_functions) end)
 -- The native part registers its functions just after this script has run.
 ExecuteInGameThreadWithDelay(1500, function()
     if ACN_Status then
-        log("native part: " .. tostring(ACN_Status()) .. (CONFIG.SKIP_RUN and "" or " (SKIP_RUN is off)"))
+        log("native part: " .. tostring(ACN_Status()) .. (CONFIG.PLAY_RUNS and " (PLAY_RUNS is on: runs are played)" or ""))
     else
-        log("native part not installed: Auto Clear plays runs instead of skipping them")
+        log("native part not installed" .. (CONFIG.PLAY_RUNS and "" or ": runs can't be skipped (set PLAY_RUNS = true to play them)"))
     end
 end)

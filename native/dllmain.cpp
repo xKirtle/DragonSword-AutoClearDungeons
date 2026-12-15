@@ -14,6 +14,7 @@
 //   ACN_Ready()        -> bool             all patterns found and hooks installed
 //   ACN_Status()       -> string           what was found, for the log
 //   ACN_LastStart()    -> id, type          dungeon id and start type of the last run the game started
+//   ACN_ScreenId(addr) -> id (0 = unknown)  dungeon id the open Hunt/Raid or dungeon screen would start
 //   ACN_Skip(id)       -> code, stage       0,0 on success; else the server's error code and the step
 //                                           that failed (1 enter, 2 loading, 3 complete, -1 not ready)
 //   ACN_Blocked()      -> string           which game handlers the last skip blocked, for testing
@@ -75,6 +76,15 @@ namespace
     // operand of the 'mov rax' (offset 4) is the holder's global.
     constexpr Pattern P_Holder{"ServerHolder", "84 C0 74 ?? 48 8B 05 ?? ?? ?? ?? 48 8B 58 30 48 8B 48 28"};
     constexpr int HOLDER_MOV_OFFSET = 4;
+
+    // Where the open screens keep the selected content's dungeon id, taken from the game's own button handlers
+    // (each passes the id to the matching manager). Optional: without them, ids recorded from played runs are used.
+    // Hunt/Raid Solo Mode (DPanelBossBase): id = *(u32*)(*(panel + A) + B); A at +0x21, B at +0x2A.
+    constexpr Pattern P_BossSolo{"BossSolo",
+            "40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 48 8B C8 E8 ?? ?? ?? ?? 48 8B CB E8 ?? ?? ?? ?? 48 8B 93 ?? ?? ?? ?? 48 8B C8 8B 92 ?? ?? ?? ?? E8"};
+    // Dungeon Start (DPanelDungeon): id = **(u32**)(panel + A); A at +0x1C.
+    constexpr Pattern P_DungeonStart{"DungeonStart",
+            "40 55 48 83 EC 40 48 8B E9 48 8B 89 ?? ?? ?? ?? 48 85 C9 0F 84 ?? ?? ?? ?? 48 8B 85 ?? ?? ?? ?? 48 89 5C 24 50 8B 10 E8"};
 
     struct Text
     {
@@ -156,6 +166,8 @@ namespace
     LeaveFn g_leave{};
     SendTeleportCompletedFn g_send_teleport_completed{};
     SetItemNoticeFn g_set_item_notice{};
+    int32_t g_boss_layer_off{-1}, g_boss_id_off{-1}, g_dungeon_row_off{-1};
+    std::string g_screen_status = "not set up";
 
     // The rewards of the last skipped run, read from the result message the skip blocked.
     struct Reward { uint32_t cid; uint32_t count; };
@@ -317,6 +329,23 @@ namespace
         auto send_teleport_completed = one(P_SendTeleportCompleted);
         auto set_item_notice = one(P_SetItemNotice);
 
+        // Optional: reading the selected id from the open screen.
+        {
+            auto boss = find_all(t, P_BossSolo, 2);
+            auto dungeon = find_all(t, P_DungeonStart, 2);
+            if (boss.size() == 1)
+            {
+                g_boss_layer_off = *reinterpret_cast<int32_t*>(boss[0] + 0x21);
+                g_boss_id_off = *reinterpret_cast<int32_t*>(boss[0] + 0x2A);
+            }
+            if (dungeon.size() == 1) g_dungeon_row_off = *reinterpret_cast<int32_t*>(dungeon[0] + 0x1C);
+            char buf[160];
+            snprintf(buf, sizeof buf, "hunt/raid %s, dungeon %s",
+                     boss.size() == 1 ? "ok" : (boss.empty() ? "no match" : "several matches"),
+                     dungeon.size() == 1 ? "ok" : (dungeon.empty() ? "no match" : "several matches"));
+            g_screen_status = buf;
+        }
+
         // The holder global: every match must point at the same address.
         uintptr_t* holder = nullptr;
         for (auto hit : find_all(t, P_Holder))
@@ -395,6 +424,34 @@ namespace
         StringArg x{text.c_str(), static_cast<int32_t>(text.size() + 1), static_cast<int32_t>(text.size() + 1)};
         g_set_item_notice(popup, &t, &x, &items, ITEM_NOTICE_POPUP);
         return true;
+    }
+
+    // Reads guarded against a bad pointer: 0 if anything is off.
+    auto read_u32_chain(uintptr_t base, int32_t off1, int32_t off2, bool deref_twice) -> uint32_t
+    {
+        __try
+        {
+            auto p = *reinterpret_cast<uintptr_t*>(base + off1);
+            if (!p) return 0;
+            return deref_twice ? *reinterpret_cast<uint32_t*>(p) : *reinterpret_cast<uint32_t*>(p + off2);
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            return 0;
+        }
+    }
+
+    // The dungeon id the open Hunt/Raid or dungeon screen would start, or 0.
+    auto screen_id(uintptr_t panel) -> uint32_t
+    {
+        using namespace RC::Unreal;
+        if (!panel) return 0;
+        static UClass* boss = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, STR("/Script/DSClient.DPanelBossBase"));
+        static UClass* dungeon = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, STR("/Script/DSClient.DPanelDungeon"));
+        auto obj = reinterpret_cast<UObject*>(panel);
+        if (boss && g_boss_layer_off > 0 && obj->IsA(boss)) return read_u32_chain(panel, g_boss_layer_off, g_boss_id_off, false);
+        if (dungeon && g_dungeon_row_off > 0 && obj->IsA(dungeon)) return read_u32_chain(panel, g_dungeon_row_off, 0, true);
+        return 0;
     }
 
     auto widen(const std::string& s) -> std::wstring
@@ -487,7 +544,15 @@ class AutoClearNative : public CppUserModBase
             return 1;
         });
         lua.register_function("ACN_Status", [](const LuaMadeSimple::Lua& l) -> int {
-            l.set_string(g_status);
+            l.set_string(g_status + "; screen ids: " + g_screen_status);
+            return 1;
+        });
+        lua.register_function("ACN_ScreenId", [](const LuaMadeSimple::Lua& l) -> int {
+            if (!l.is_integer())
+            {
+                l.throw_error("ACN_ScreenId(panel address): integer expected");
+            }
+            l.set_integer(screen_id(static_cast<uintptr_t>(l.get_integer())));
             return 1;
         });
         lua.register_function("ACN_LastStart", [](const LuaMadeSimple::Lua& l) -> int {

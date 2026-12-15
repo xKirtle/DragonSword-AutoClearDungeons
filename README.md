@@ -11,36 +11,39 @@ Not affiliated with the game's developer or publisher.
 - **Opt-in, per run.** Hunts play exactly as before. Auto Clear is a separate button, above **Solo Mode**.
 - **Earned.** Each boss and difficulty unlocks after 3 manual Solo wins (`CLEARS_TO_UNLOCK`).
 - **Capped.** 10 auto-clears in any hour (`MAX_AUTO_PER_HOUR`). Each charge comes back one hour after it was used.
-- **The game's own rewards.** The mod does not create items. It wins the run the way the game's own scripts defeat a
-  monster, and the game rolls drops, counts the clear and shows its normal result screen.
+- **The game's own rewards.** The mod does not create items. It runs the game's own server logic for a finished run,
+  so the game rolls the drops, counts the clear and updates quests as if you had played it.
 - **Single player only.** Multiplayer runs are never touched or counted.
 
 The button reads `Auto Clear (7/10)` (charges left this hour). Clicking it, or pressing **L3** on a controller, opens
-a dialog with the charges and recharge timers, or with how many more wins a locked boss needs. **Start** enters the
-run; about 3 seconds after it loads, the boss is defeated. In a dungeon, each room's monsters are defeated as soon
-as you walk in, so you only run from room to room to the boss. Pressing **Retry** on the result screen auto-clears again
-while charges are left.
+a dialog with the charges and recharge timers, or with how many more wins a locked boss needs. **Start** skips the
+run: no loading screen, and the rewards appear in the game's "items received" popup. If a run can't be skipped, the
+dialog says why and offers only OK; the mod never plays a run unless you set `PLAY_RUNS`.
 
-| Content | Played (Lua) | Skipped (native part) |
+Skipping needs the native part (`dlls/main.dll`), which reads the selected boss or dungeon from the open screen and
+calls into the game's code directly. A game update can break it: the log then says what is missing, and the dialog
+says runs can't be skipped.
+
+**After a game update, as a last resort:** set `PLAY_RUNS = true` in `AutoClear\Scripts\main.lua`. Start then plays
+the run and wins it for you: about 3 seconds after a Hunt loads the boss is defeated, and in a dungeon each room's
+monsters are defeated as you walk in (you still walk from room to room to the boss). This mode only uses the game's
+scripting, so it survives most updates.
+
+| Content | Skipped (default) | Played (`PLAY_RUNS = true`) |
 | --- | --- | --- |
-| Hunts | Working, tested in game | Working, tested in game (Furcas): rewards shown in the game's item popup |
+| Hunts | Working, tested in game (Furcas) | Working, tested in game |
 | Raids | Not tested yet | Not tested yet |
-| Dungeons (Goblin Bandits' Cave, ...) | Working, tested in game (Corrupted Bedchamber) | Not tested yet |
-
-With the native part installed (`dlls/main.dll`, `SKIP_RUN = true`), Start skips the run entirely: no loading screen,
-the game's own server logic grants the rewards and counts the clear, and the items are shown in the game's popup.
-Each boss or dungeon needs one manual win after installing it, so the mod learns the game's id for it; until then
-(and if the native part does not load, e.g. after a game update) Start plays the run as above.
+| Dungeons (Goblin Bandits' Cave, ...) | Working, tested in game (Corrupted Bedchamber) | Working, tested in game (Corrupted Bedchamber) |
+| Gold/EXP dungeons | Only after a run started by hand (the screen isn't read yet) | Not tested yet |
 
 ### Before release
 
 - [ ] Idle test: leave the game on a screen with the Auto Clear button for 10+ minutes without a crash (fix for the
       Lua timers running on two threads, 15 Dec 2026)
-- [ ] Raids: unlock and Auto Clear a Raid, played and skipped
-- [ ] Dungeons: skip a dungeon run
+- [ ] Raids: unlock and Auto Clear a Raid, skipped and with `PLAY_RUNS = true`
+- [ ] Skipping straight from the screen's id (no run started by hand): a Hunt, a dungeon, and a difficulty switch
 - [ ] After a skip: teleporting, starting a normal run and quest progress still work
-- [ ] Set `SKIP_RUN = false` as the shipped default (played runs stay the default; skipping is opt-in, since it
-      breaks with game updates). It is on only for testing.
+- [ ] Without the native part: the dialog says runs can't be skipped
 
 ## Install
 
@@ -57,9 +60,9 @@ The `CONFIG` table at the top of `AutoClear\Scripts\main.lua`:
 | --- | --- | --- |
 | `CLEARS_TO_UNLOCK` | 3 | manual wins that unlock a boss and difficulty |
 | `MAX_AUTO_PER_HOUR` | 10 | auto-clears in any hour |
-| `SKIP_RUN` | true | skip runs with the native part when it is installed |
+| `PLAY_RUNS` | false | play each run and win it instead of skipping it (a last resort after a game update) |
 | `USE_DIALOG` | true | the button opens the dialog first |
-| `AUTO_REPEAT` | false | press Retry by itself after an auto-won run |
+| `AUTO_REPEAT` | false | with `PLAY_RUNS`: press Retry by itself after an auto-won run |
 | `PAD_KEY` | `Gamepad_LeftThumbstick` | controller button for Auto Clear (L3) |
 | `STOP_KEY` / `STATUS_KEY` | F6 / F7 | stop an auto-clear / show status |
 

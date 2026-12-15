@@ -96,8 +96,15 @@ never scan every object during play.
 teleport completed, loading done, complete, leave, teleport completed. It blocks the game's travel, loading and
 result handlers meanwhile, so the server grants rewards, clear counts and quest progress with no loading screen. The
 rewards are read from the blocked result message and shown in the game's own "items received" popup (`DPopupItemNotice`, type 23). Every
-function is found by byte pattern; after a game update the log says which pattern is missing, and the Lua mod falls
-back to playing runs. Details and addresses: `research/NOTES.md`.
+function is found by byte pattern; after a game update the log says which pattern is missing, and the dialog says
+runs can't be skipped (played runs are opt-in, `PLAY_RUNS`). Details and addresses: `research/NOTES.md`.
+
+The selected content's dungeon id comes from the open screen, at the spot the game's own buttons read it:
+`DPanelBossBase::OnReleasedSinglePlayButton` passes `*(u32*)(LayerLobby + 0x3EC)` (LayerLobby is the panel's
+`+0x468`), and `DPanelDungeon::OnReleaseStartButton` passes `**(u32**)(panel + 0x500)`, both to the matching
+manager. The DLL finds those two handlers by pattern and takes the offsets from their instructions, so a layout
+change in an update is picked up as long as the code keeps its shape. Gold/EXP dungeons (`DPanelDungeonAbility`)
+aren't read yet; they use the id recorded when you start one by hand.
 
 Build (Visual Studio 2022 with the C++ workload, Rust for UE4SS's patternsleuth, RE-UE4SS at the commit in the
 UE4SS.log header):
