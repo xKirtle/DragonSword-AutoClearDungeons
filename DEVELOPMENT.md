@@ -6,8 +6,7 @@ touches the game's own code.
 
 ## Before release
 
-- [ ] Idle test: leave the game on a screen with the Auto Clear button for 10+ minutes without a crash (fix for the
-      Lua timers running on two threads, 15 Dec 2026)
+- [x] Idle test: 15 minutes on the Hunt screen with the Auto Clear button, no crash or errors (15 Dec 2026)
 - [ ] Raids: unlock and Auto Clear a Raid, skipped and with `PLAY_RUNS = true`
 - [x] Reading the id from the screen: Hunts and dungeons, every difficulty, change with the selection (15 Dec 2026)
 - [x] After a skip: teleporting, starting a normal run and quest progress still work (15 Dec 2026)
