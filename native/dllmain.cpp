@@ -15,7 +15,7 @@
 //   ACN_Status()       -> string           what was found, for the log
 //   ACN_LastStart()    -> id, type          dungeon id and start type of the last run the game started
 //   ACN_ScreenId(addr) -> id (0 = unknown)  dungeon id the open Hunt/Raid or dungeon screen would start
-//   ACN_Mirror(ref, ours) -> bool           our button follows the game button's SetDisable calls
+//   ACN_Mirror(ref, ours[, our key icon]) -> bool  our button follows the game button's SetDisable calls
 //   ACN_Skip(id)       -> code, stage       0,0 on success; else the server's error code and the step
 //                                           that failed (1 enter, 2 loading, 3 complete, -1 not ready)
 //   ACN_Blocked()      -> string           which game handlers the last skip blocked, for testing
@@ -188,7 +188,18 @@ namespace
     {
         RC::Unreal::FWeakObjectPtr ref;
         RC::Unreal::FWeakObjectPtr ours;
+        RC::Unreal::FWeakObjectPtr ours_key; // our controller icon: the game fades a disabled button's to 50%
     };
+    constexpr float DISABLED_KEY_OPACITY = 0.5f;
+
+    auto set_render_opacity(RC::Unreal::UObject* widget, float value) -> void
+    {
+        using namespace RC::Unreal;
+        static UFunction* fn = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, STR("/Script/UMG.Widget:SetRenderOpacity"));
+        if (!fn || !widget) return;
+        struct { float InOpacity; } params{value};
+        widget->ProcessEvent(fn, &params);
+    }
     std::vector<Mirror> g_mirrors;
     bool g_mirroring{};
     std::vector<std::unique_ptr<PLH::x64Detour>> g_detours;
@@ -312,6 +323,7 @@ namespace
             {
                 g_mirroring = true;
                 reinterpret_cast<Fn>(t_set_disable)(reinterpret_cast<uintptr_t>(ours), off);
+                if (auto key = m.ours_key.Get()) set_render_opacity(key, off ? DISABLED_KEY_OPACITY : 1.0f);
                 g_mirroring = false;
             }
         }
@@ -594,6 +606,8 @@ class AutoClearNative : public CppUserModBase
             }
             auto ref = reinterpret_cast<RC::Unreal::UObject*>(static_cast<uintptr_t>(l.get_integer()));
             auto ours = reinterpret_cast<RC::Unreal::UObject*>(static_cast<uintptr_t>(l.get_integer()));
+            RC::Unreal::UObject* ours_key = nullptr;
+            if (l.is_integer()) ours_key = reinterpret_cast<RC::Unreal::UObject*>(static_cast<uintptr_t>(l.get_integer()));
             if (!t_set_disable || !ref || !ours)
             {
                 l.set_bool(false);
@@ -608,6 +622,7 @@ class AutoClearNative : public CppUserModBase
             Mirror m;
             m.ref = ref;
             m.ours = ours;
+            if (ours_key) m.ours_key = ours_key;
             g_mirrors.push_back(m);
             l.set_bool(true);
             return 1;

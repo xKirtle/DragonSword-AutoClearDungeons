@@ -28,7 +28,8 @@
 --                      autoclear ui     log the lobby's widget layout (for placing the button)
 
 local CONFIG = {
-    PLAY_RUNS         = false,  -- false: skip runs (no loading screen; needs the native part). true: play each run
+    PLAY_RUNS         = false,
+    DISABLED_KEY_OPACITY = 0.5, -- the game fades a disabled button's controller icon to this (seen 15 Dec 2026)  -- false: skip runs (no loading screen; needs the native part). true: play each run
                                 -- and win it automatically instead (dungeons: rooms are cleared as you walk in). A
                                 -- last resort for when skipping stops working after a game update.
     CLEARS_TO_UNLOCK  = 3,      -- manual wins of a boss on a difficulty before Auto Clear works for it
@@ -669,6 +670,7 @@ local function sync_enabled(entry)
     local off = ref_disabled(entry)
     if entry.disabled == off then return end
     pcall(function() entry.widget.DButton:SetDisable(off) end)
+    pcall(function() entry.widget.DUWGKey:SetRenderOpacity(off and CONFIG.DISABLED_KEY_OPACITY or 1.0) end)
     entry.disabled = off
 end
 
@@ -1061,14 +1063,20 @@ local function ensure_button(panel, screen)
         end
         entry = { widget = w, panel = panel, kind = kind, ref = ref, screen = screen }
         buttons[lname] = entry
+    end
+    entry.panel = panel
+    -- link our button to the game's once (new buttons, and ones found again after a reload)
+    if not entry.linked then
+        entry.linked = true
         if ACN_Mirror then
-            local ok, on = pcall(function() return ACN_Mirror(ref.DButton:GetAddress(), w.DButton:GetAddress()) end)
+            local ok, on = pcall(function()
+                return ACN_Mirror(entry.ref.DButton:GetAddress(), entry.widget.DButton:GetAddress(), entry.widget.DUWGKey:GetAddress())
+            end)
             entry.mirrored = ok and on
             if not ok then log("could not link the button's disabled state: " .. tostring(on)) end
         end
         sync_enabled(entry)
     end
-    entry.panel = panel
     local iok, ierr = pcall(sync_icon, entry)
     if not iok and not entry.icon_err then entry.icon_err = true; log("controller icon: " .. tostring(ierr)) end
     local text, usable = button_label(canon(screen.key(panel), screen_id(panel)))
