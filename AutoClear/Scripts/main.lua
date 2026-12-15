@@ -654,6 +654,24 @@ local function set_label(w, s)
     end
 end
 
+-- The game disables Solo Mode / Start while the selected difficulty is locked in the game itself, with its own
+-- DButton:SetDisable (a 30% tint; the button stays enabled for the engine). Ours follows the button it sits next to
+-- through the same call, so it looks the same, and ignores presses meanwhile. With the native part the copy is made
+-- by a hook on the game's SetDisable (ACN_Mirror), the moment the game changes its button; without it the screen
+-- check every half second copies it.
+local function ref_disabled(entry)
+    local off = false
+    pcall(function() off = entry.ref.DButton:GetCurrentDisabled() == true end)
+    return off
+end
+
+local function sync_enabled(entry)
+    local off = ref_disabled(entry)
+    if entry.disabled == off then return end
+    pcall(function() entry.widget.DButton:SetDisable(off) end)
+    entry.disabled = off
+end
+
 local function button_label(key)
     if not key then return "Auto Clear", false end
     local n = data.clears[key] or 0
@@ -1043,6 +1061,12 @@ local function ensure_button(panel, screen)
         end
         entry = { widget = w, panel = panel, kind = kind, ref = ref, screen = screen }
         buttons[lname] = entry
+        if ACN_Mirror then
+            local ok, on = pcall(function() return ACN_Mirror(ref.DButton:GetAddress(), w.DButton:GetAddress()) end)
+            entry.mirrored = ok and on
+            if not ok then log("could not link the button's disabled state: " .. tostring(on)) end
+        end
+        sync_enabled(entry)
     end
     entry.panel = panel
     local iok, ierr = pcall(sync_icon, entry)
@@ -1053,6 +1077,7 @@ local function ensure_button(panel, screen)
         pcall(function() entry.widget:SetRenderOpacity(1.0) end)   -- always looks clickable: the dialog explains a locked or empty one
         entry.text = text
     end
+    if not entry.mirrored then sync_enabled(entry) end
     return entry
 end
 
@@ -1333,6 +1358,7 @@ end
 local function on_button(entry, source)
     log("Auto Clear pressed (" .. (source or "mouse") .. ")")
     if dialog then return end
+    if ref_disabled(entry) then return log("ignored: this difficulty is locked in the game") end
     local key = entry.screen.key(entry.panel)
     if key then key = canon(key, screen_id(entry.panel)) end
     if not key then

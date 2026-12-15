@@ -15,6 +15,7 @@
 //   ACN_Status()       -> string           what was found, for the log
 //   ACN_LastStart()    -> id, type          dungeon id and start type of the last run the game started
 //   ACN_ScreenId(addr) -> id (0 = unknown)  dungeon id the open Hunt/Raid or dungeon screen would start
+//   ACN_Mirror(ref, ours) -> bool           our button follows the game button's SetDisable calls
 //   ACN_Skip(id)       -> code, stage       0,0 on success; else the server's error code and the step
 //                                           that failed (1 enter, 2 loading, 3 complete, -1 not ready)
 //   ACN_Blocked()      -> string           which game handlers the last skip blocked, for testing
@@ -28,6 +29,7 @@
 #include <Unreal/UObjectGlobals.hpp>
 #include <Unreal/UClass.hpp>
 #include <Unreal/Core/HAL/UnrealMemory.hpp>
+#include <Unreal/FWeakObjectPtr.hpp>
 
 #include <Windows.h>
 #include <cstdint>
@@ -82,6 +84,9 @@ namespace
     // Hunt/Raid Solo Mode (DPanelBossBase): id = *(u32*)(*(panel + A) + B); A at +0x21, B at +0x2A.
     constexpr Pattern P_BossSolo{"BossSolo",
             "40 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 48 8B C8 E8 ?? ?? ?? ?? 48 8B CB E8 ?? ?? ?? ?? 48 8B 93 ?? ?? ?? ?? 48 8B C8 8B 92 ?? ?? ?? ?? E8"};
+    // UDButton::SetDisable(bool), the native body behind the UFUNCTION: how the game greys out its buttons (e.g. Solo
+    // Mode while a difficulty is locked). Optional: hooked to give Auto Clear the same state at the same moment.
+    constexpr Pattern P_SetDisable{"SetDisable", "48 8B C4 48 89 70 10 48 89 78 18 4C 89 70 20 55 48 8D A8 C8"};
     // Dungeon Start (DPanelDungeon): id = **(u32**)(panel + A); A at +0x1C.
     constexpr Pattern P_DungeonStart{"DungeonStart",
             "40 55 48 83 EC 40 48 8B E9 48 8B 89 ?? ?? ?? ?? 48 85 C9 0F 84 ?? ?? ?? ?? 48 8B 85 ?? ?? ?? ?? 48 89 5C 24 50 8B 10 E8"};
@@ -176,6 +181,16 @@ namespace
 
     // Trampolines to the original handlers.
     uint64_t t_on_connect{}, t_on_loading{}, t_on_game_end{}, t_on_leave_res{}, t_on_teleport_res{}, t_send_matching{};
+    uint64_t t_set_disable{};
+
+    // Auto Clear's button copies the disabled state of the game button it sits next to.
+    struct Mirror
+    {
+        RC::Unreal::FWeakObjectPtr ref;
+        RC::Unreal::FWeakObjectPtr ours;
+    };
+    std::vector<Mirror> g_mirrors;
+    bool g_mirroring{};
     std::vector<std::unique_ptr<PLH::x64Detour>> g_detours;
 
     bool g_ready{};
@@ -285,6 +300,23 @@ namespace
         PLH::FnCast(t_on_teleport_res, &hk_on_teleport_res)(p, a2, a3);
     }
 
+    auto hk_set_disable(uintptr_t self, bool off) -> void
+    {
+        using Fn = void (*)(uintptr_t, bool);
+        reinterpret_cast<Fn>(t_set_disable)(self, off);
+        if (g_mirroring || g_mirrors.empty()) return;
+        for (auto& m : g_mirrors)
+        {
+            if (reinterpret_cast<uintptr_t>(m.ref.Get()) != self) continue;
+            if (auto ours = m.ours.Get())
+            {
+                g_mirroring = true;
+                reinterpret_cast<Fn>(t_set_disable)(reinterpret_cast<uintptr_t>(ours), off);
+                g_mirroring = false;
+            }
+        }
+    }
+
     auto hk_send_matching(uint32_t id, uint32_t type, uintptr_t a3, uint8_t a4, uintptr_t a5) -> void
     {
         g_last_id = id;
@@ -328,6 +360,7 @@ namespace
         auto on_teleport_res = one(P_OnTeleportRes);
         auto send_teleport_completed = one(P_SendTeleportCompleted);
         auto set_item_notice = one(P_SetItemNotice);
+        auto set_disable_hits = find_all(t, P_SetDisable, 2);
 
         // Optional: reading the selected id from the open screen.
         {
@@ -381,6 +414,11 @@ namespace
                   detour(on_leave_res, reinterpret_cast<void*>(&hk_on_leave_res), &t_on_leave_res) &&
                   detour(on_teleport_res, reinterpret_cast<void*>(&hk_on_teleport_res), &t_on_teleport_res) &&
                   detour(send_matching, reinterpret_cast<void*>(&hk_send_matching), &t_send_matching);
+        // optional: without it Lua copies the state itself
+        if (ok && set_disable_hits.size() == 1)
+        {
+            if (!detour(set_disable_hits[0], reinterpret_cast<void*>(&hk_set_disable), &t_set_disable)) t_set_disable = 0;
+        }
         if (!ok)
         {
             for (auto& d : g_detours) d->unHook();
@@ -545,6 +583,33 @@ class AutoClearNative : public CppUserModBase
         });
         lua.register_function("ACN_Status", [](const LuaMadeSimple::Lua& l) -> int {
             l.set_string(g_status + "; screen ids: " + g_screen_status);
+            return 1;
+        });
+        // ACN_Mirror(game button's DButton, our DButton) -> bool: from now on, whenever the game disables or enables
+        // its button, ours gets the same call. False if the hook isn't available.
+        lua.register_function("ACN_Mirror", [](const LuaMadeSimple::Lua& l) -> int {
+            if (!l.is_integer())
+            {
+                l.throw_error("ACN_Mirror(ref address, our address): integers expected");
+            }
+            auto ref = reinterpret_cast<RC::Unreal::UObject*>(static_cast<uintptr_t>(l.get_integer()));
+            auto ours = reinterpret_cast<RC::Unreal::UObject*>(static_cast<uintptr_t>(l.get_integer()));
+            if (!t_set_disable || !ref || !ours)
+            {
+                l.set_bool(false);
+                return 1;
+            }
+            // drop pairs whose buttons are gone, and any earlier pair for either button
+            std::erase_if(g_mirrors, [&](Mirror& m) {
+                auto r = m.ref.Get();
+                auto o = m.ours.Get();
+                return !r || !o || r == ref || o == ours;
+            });
+            Mirror m;
+            m.ref = ref;
+            m.ours = ours;
+            g_mirrors.push_back(m);
+            l.set_bool(true);
             return 1;
         });
         lua.register_function("ACN_ScreenId", [](const LuaMadeSimple::Lua& l) -> int {
