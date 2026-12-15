@@ -235,6 +235,9 @@ local function dungeon_key(panel)
     if not title or title == "" then
         title = nil
         local lib = StaticFindObject("/Script/UMG.Default__UserObjectListEntryLibrary")
+        -- the list's selected item; IsListItemSelected alone is not reliable on this screen
+        local iname = nil
+        pcall(function() iname = panel.DungeonList:BP_GetSelectedItem():GetFullName() end)
         pcall(function()
             local list = panel.DungeonList:GetDisplayedEntryWidgets()
             if type(list) ~= "table" then return end
@@ -242,6 +245,7 @@ local function dungeon_key(panel)
                 local e = (type(w) == "userdata" and w.get) and w:get() or w
                 local sel = false
                 pcall(function() sel = lib:IsListItemSelected(e) end)
+                if not sel and iname then pcall(function() sel = lib:GetListItemObject(e):GetFullName() == iname end) end
                 if sel then title = text_of(e.DungeonTitle) end
             end
         end)
@@ -809,8 +813,9 @@ local SCREENS = {
     { cls = "DPanelDungeon_C", kind = "Dungeon", layer = function(p) return p end,
       ref = function(p) return p.DButton_Start end, key = dungeon_key,
       start = function(p) p:OnReleaseStartButton() end },
-    -- Trait dungeons (DPanelDungeonAbility_C, its button BtnStart) need the native part to read their screen's
-    -- dungeon id first.
+    { cls = "DPanelDungeonAbility_C", kind = "Dungeon", layer = function(p) return p end,   -- Trait dungeons
+      ref = function(p) return p.BtnStart end, key = dungeon_key,
+      start = function(p) p:OnReleaseStartButton() end },
 }
 
 local function ensure_button(panel, screen)

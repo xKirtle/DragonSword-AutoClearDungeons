@@ -25,7 +25,7 @@ Not affiliated with the game's developer or publisher. Use at your own risk; bac
 | Dungeons (Goblin Bandits' Cave, Corrupted Bedchamber, ...) | Working |
 | Raids | Not tested yet |
 | Currency dungeons | Working |
-| Trait dungeons | Not supported yet (no button) |
+| Trait dungeons | Working |
 
 ## Requirements
 

@@ -103,6 +103,10 @@ namespace
     constexpr Pattern P_DungeonStart{"DungeonStart",
             "40 55 48 83 EC 40 48 8B E9 48 8B 89 ?? ?? ?? ?? 48 85 C9 0F 84 ?? ?? ?? ?? 48 8B 85 ?? ?? ?? ?? 48 89 5C 24 50 8B 10 E8"};
 
+    // Trait dungeon Start (DPanelDungeonAbility): id = **(u32**)(panel + A); A at +0x19.
+    constexpr Pattern P_TraitStart{"TraitStart",
+            "40 57 48 83 EC 40 48 8B F9 E8 ?? ?? ?? ?? 48 8B CF E8 ?? ?? ?? ?? 48 8B 97 ?? ?? ?? ?? 48 8B C8 E8 ?? ?? ?? ?? 84 C0 0F 85"};
+
     struct Text
     {
         uint8_t* begin{};
@@ -199,7 +203,7 @@ namespace
     LeaveFn g_leave{};
     SendTeleportCompletedFn g_send_teleport_completed{};
     SetItemNoticeFn g_set_item_notice{};
-    int32_t g_boss_layer_off{-1}, g_boss_id_off{-1}, g_dungeon_row_off{-1};
+    int32_t g_boss_layer_off{-1}, g_boss_id_off{-1}, g_dungeon_row_off{-1}, g_trait_row_off{-1};
     std::string g_screen_status = "not set up";
 
     // The rewards of the last skipped run, read from the result message the skip blocked.
@@ -478,10 +482,13 @@ namespace
                 g_boss_id_off = *reinterpret_cast<int32_t*>(boss[0] + 0x2A);
             }
             if (dungeon.size() == 1) g_dungeon_row_off = *reinterpret_cast<int32_t*>(dungeon[0] + 0x1C);
+            auto trait = find_all(t, P_TraitStart, 2);
+            if (trait.size() == 1) g_trait_row_off = *reinterpret_cast<int32_t*>(trait[0] + 0x19);
             char buf[160];
-            snprintf(buf, sizeof buf, "hunt/raid %s, dungeon %s",
+            snprintf(buf, sizeof buf, "hunt/raid %s, dungeon %s, trait %s",
                      boss.size() == 1 ? "ok" : (boss.empty() ? "no match" : "several matches"),
-                     dungeon.size() == 1 ? "ok" : (dungeon.empty() ? "no match" : "several matches"));
+                     dungeon.size() == 1 ? "ok" : (dungeon.empty() ? "no match" : "several matches"),
+                     trait.size() == 1 ? "ok" : (trait.empty() ? "no match" : "several matches"));
             g_screen_status = buf;
         }
 
@@ -732,6 +739,8 @@ namespace
         auto obj = reinterpret_cast<UObject*>(panel);
         if (boss && g_boss_layer_off > 0 && obj->IsA(boss)) return read_u32_chain(panel, g_boss_layer_off, g_boss_id_off, false);
         if (dungeon && g_dungeon_row_off > 0 && obj->IsA(dungeon)) return read_u32_chain(panel, g_dungeon_row_off, 0, true);
+        static UClass* trait = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, STR("/Script/DSClient.DPanelDungeonAbility"));
+        if (trait && g_trait_row_off > 0 && obj->IsA(trait)) return read_u32_chain(panel, g_trait_row_off, 0, true);
         return 0;
     }
 
