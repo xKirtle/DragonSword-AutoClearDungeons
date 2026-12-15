@@ -39,7 +39,9 @@ touches the game's own code.
   `DsMonsterCharacter`.
 - `Monster.DestroyKill` removes the boss **without** a win and soft-locks the run. An empty tag does nothing.
   `DsCheatManager:KillAllMonsters` and `ServerCheat("...")` do nothing.
-- The win: the server's `WS2GC_DUNGEON_GAME_END_NTY` (ret, region_cid, play_end_type; type 4 on a cleared run). The
+- The win: the server's `WS2GC_DUNGEON_GAME_END_NTY` (ret, region_cid, play_end_type). `play_end_type` is `EDungeonEndType`: 1 DIE, 2 ANNIHILATION, 3 GIVE_UP,
+  4 COMPLETED, 5 RE_TRY (sent when Retry is pressed after a run, so a won run reports 4 and then 5), 6 END,
+  7 CONTENTS_OFF. Only 4 counts as a win. The
   native part hooks the client's handler and reports each played run's end to Lua (`ACN_OnRunEnd`, with the dungeon
   id and start type of the last `MATCHING_START`). Earlier versions hooked the result screen's victory effect
   (`DPopupDungeonResult_C:Fx_UI_Result_Victory01_Event`), which needed its class loaded first.
