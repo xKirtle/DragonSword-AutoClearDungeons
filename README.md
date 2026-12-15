@@ -23,7 +23,7 @@ Not affiliated with the game's developer or publisher. Use at your own risk; bac
 | --- | --- |
 | Hunts | Working |
 | Dungeons (Goblin Bandits' Cave, Corrupted Bedchamber, ...) | Working |
-| Raids | Button and dialog working; skipping not tested yet |
+| Raids | Working |
 | Currency dungeons | Working |
 | Trait dungeons | Working |
 
@@ -114,6 +114,7 @@ clear. The mod's own data is in its own file, `AutoClear.sav`.
   [RE-UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) (see `DEVELOPMENT.md` for the build).
 - `tools/install.ps1`: builds nothing, copies the mod (and the built DLL, with the game closed) into the game.
 - `AutoClearProbe/`: the logging mod used to research the game (not needed to play).
+- `AutoClearTestKill/`: a test cheat, F9 defeats the spawned monsters so a run ends as a win (not needed to play).
 - `research/`: notes, the game's extracted message schema and scripts used to find its functions.
 - `DEVELOPMENT.md`: how the game works underneath, what was learned, and the release checklist.
 

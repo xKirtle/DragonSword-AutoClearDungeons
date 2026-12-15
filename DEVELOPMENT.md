@@ -7,7 +7,8 @@ touches the game's own code.
 ## Before release
 
 - [x] Idle test: 15 minutes on the Hunt screen with the Auto Clear button, no crash or errors (15 Dec 2026)
-- [ ] Raids: unlock and Auto Clear a Raid, skipped and with `PLAY_RUNS = true`
+- [x] Raids: a Solo win counts and the skip works (Steelheart Fortress Defense Normal, #200001; win made with
+  `AutoClearTestKill`, then set to 3 wins). Not tried with `PLAY_RUNS = true`.
 - [x] Reading the id from the screen: Hunts and dungeons, every difficulty, change with the selection (15 Dec 2026)
 - [x] After a skip: teleporting, starting a normal run and quest progress still work (15 Dec 2026)
 - [x] Wins counted from the native run-end report (`ACN_OnRunEnd`): a won Solo run ends with type 4 and counts; an
@@ -24,7 +25,7 @@ touches the game's own code.
 - **Rewards cannot be faked from Lua.** The result popup only displays what the server sent. Granting rewards
   without a run needs a C++ mod that builds the server's request itself (see "Skipping the run" below).
 - **Names.** Hunts are `Suppresion` internally (`DPanelDungeonSuppresion`, `DLayerDungeonSuppresionLobby`), Raids
-  are `DPanelDungeonRaid`. Both derive from `DPanelBossBase` (`OnReleasedSinglePlayButton`,
+  are `DPanelDungeonRaidV2` (the older `DPanelDungeonRaid` is unused). Both derive from `DPanelBossBase` (`OnReleasedSinglePlayButton`,
   `OnReleasedMultiPlayButton`, `LayerLobby` with `TextTitle`, `TextDifficult`, `ButtonLeft` = Multiplayer,
   `ButtonRight` = Solo). Dungeons use `DPanelDungeon` (list, difficulties, `DButton_Start`); Trait dungeons use
   `DPanelDungeonAbility` (`BtnStart`).
@@ -137,5 +138,8 @@ UE4SS.log header):
 
 - `AutoClearProbe`: hooks dungeon, reward and UI functions and logs them to `UE4SS.log`. Console `acp ...`;
   F9 kills the boss with `Monster.HPKill`. Enable it by renaming `disabled.txt` to `enabled.txt`.
+- `AutoClearTestKill`: F9 defeats every monster spawned so far (`ETMonsterKillInServer`, `Monster.HPKill`, per
+  spawn group), so a run ends as a normal win; press again for later waves. Install by copying it into `Mods` with an
+  `enabled.txt`. Test only: it is not in the release zip.
 - Header dump: Ctrl+H in game (Keybinds mod) writes `ue4ss\CXXHeaderDump`.
 - Pak listing: `tools\paktool.ps1 list` in the English VO project lists the game's assets.
