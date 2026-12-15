@@ -21,11 +21,24 @@ run; about 3 seconds after it loads, the boss is defeated. In a dungeon, each ro
 as you walk in, so you only run from room to room to the boss. Pressing **Retry** on the result screen auto-clears again
 while charges are left.
 
-| Content | Status |
-| --- | --- |
-| Hunts | Working, tested in game |
-| Raids | Same screens and code path as Hunts; not tested yet |
-| Dungeons (Goblin Bandits' Cave, ...) | Working, tested in game (Corrupted Bedchamber): each room's monsters are defeated as you walk in, then the boss |
+| Content | Played (Lua) | Skipped (native part) |
+| --- | --- | --- |
+| Hunts | Working, tested in game | Working, tested in game (Furcas): rewards shown in the game's item popup |
+| Raids | Not tested yet | Not tested yet |
+| Dungeons (Goblin Bandits' Cave, ...) | Working, tested in game (Corrupted Bedchamber) | Not tested yet |
+
+With the native part installed (`dlls/main.dll`, `SKIP_RUN = true`), Start skips the run entirely: no loading screen,
+the game's own server logic grants the rewards and counts the clear, and the items are shown in the game's popup.
+Each boss or dungeon needs one manual win after installing it, so the mod learns the game's id for it; until then
+(and if the native part does not load, e.g. after a game update) Start plays the run as above.
+
+### Before release
+
+- [ ] Idle test: leave the game on a screen with the Auto Clear button for 10+ minutes without a crash (fix for the
+      Lua timers running on two threads, 15 Dec 2026)
+- [ ] Raids: unlock and Auto Clear a Raid, played and skipped
+- [ ] Dungeons: skip a dungeon run
+- [ ] After a skip: teleporting, starting a normal run and quest progress still work
 
 ## Install
 
@@ -42,6 +55,7 @@ The `CONFIG` table at the top of `AutoClear\Scripts\main.lua`:
 | --- | --- | --- |
 | `CLEARS_TO_UNLOCK` | 3 | manual wins that unlock a boss and difficulty |
 | `MAX_AUTO_PER_HOUR` | 10 | auto-clears in any hour |
+| `SKIP_RUN` | true | skip runs with the native part when it is installed |
 | `USE_DIALOG` | true | the button opens the dialog first |
 | `AUTO_REPEAT` | false | press Retry by itself after an auto-won run |
 | `PAD_KEY` | `Gamepad_LeftThumbstick` | controller button for Auto Clear (L3) |
