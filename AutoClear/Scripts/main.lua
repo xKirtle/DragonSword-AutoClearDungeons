@@ -596,6 +596,7 @@ hook("/Script/DSClient.DCheckBox:CheckStateChanged", function(ctx, checked)
                     if t:get().DifficultTab:GetFullName() == name then
                         dungeon_diff[holder:GetFullName()] = i
                         log("difficulty tab " .. i .. " selected")
+                        if ACN_OnSelectionChanged then ACN_OnSelectionChanged() end
                     end
                 end)
             end)
@@ -1581,15 +1582,37 @@ hook("/Script/DSClient.DPanelBase:OnIntroAnimFinish", function(ctx)
     end
 end)
 ExecuteInGameThreadWithDelay(1000, function() ExecuteInGameThread(sweep) end)   -- screens already open (Ctrl+R)
--- Earlier signs of a screen opening: it fills its list or selects its first entry while the intro still plays.
-for _, f in ipairs({ "/Script/DSClient.DPanelBossBase:OnSelectedItemObjectMonsterWidget",
-                     "/Script/DSClient.DPanelDungeon:SetDifficultList", "/Script/DSClient.DPanelDungeon:SetRepeatTab",
-                     "/Script/DSClient.DPanelDungeon:OnReleaseDungeonButton" }) do
-    pcall(hook, f, function()
-        if active_entry and not active_entry.closed then return end
-        ExecuteInGameThreadWithDelay(16, function() ExecuteInGameThread(sweep) end)
+-- The DLL tells us the moment one of our screens starts its intro animation, so the button shows up as it opens.
+function ACN_OnScreenOpening(addr)
+    closing[addr] = nil
+    ExecuteInGameThread(sweep)
+end
+-- The DLL tells us when the game updates the button next to ours (it does on each boss/difficulty change):
+-- refresh the label on the next frame, once the game's selection has settled.
+local label_queued = false
+function ACN_OnSelectionChanged(_)
+    if label_queued then return end
+    label_queued = true
+    ExecuteInGameThread(function()
+        label_queued = false
+        local e = active_entry
+        if e and not e.closed and valid(e.panel) and on_screen(e.panel) and not panel_closing(e.panel) then
+            pcall(ensure_button, e.panel, e.screen)
+        end
     end)
 end
+
+local watching = false
+local function watch_screens()
+    if watching or not ACN_WatchScreens then return end
+    watching = true
+    local names = {}
+    for _, sc in ipairs(SCREENS) do names[#names + 1] = sc.cls end
+    local ok, on = pcall(ACN_WatchScreens, table.concat(names, ","))
+    if not (ok and on) then log("screen-open hook not found: the button shows after the intro") end
+end
+watch_screens()
+ExecuteInGameThreadWithDelay(1000, function() ExecuteInGameThread(watch_screens) end)
 
 ---------------------------------------------------------------------------------------------------------- controls
 

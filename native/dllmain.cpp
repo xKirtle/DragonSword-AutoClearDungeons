@@ -32,6 +32,7 @@
 #include <Unreal/FWeakObjectPtr.hpp>
 
 #include <Windows.h>
+#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -70,6 +71,8 @@ namespace
     constexpr Pattern P_SetupPopup{"SetupPopup", "48 8B C4 48 81 EC 88 00 00 00 48 89 58 08 0F B6 DA 48 89 68"};
     // UGameViewportClient::RemapControllerInput(FInputKeyEventArgs&): every controller key event passes here, from any
     // kind of controller (vtable +0x2E8 in UE 5.3; DS does not override it).
+    constexpr Pattern P_SetDifficult{"SetDifficult", "48 8B C4 66 44 89 40 18 55 48 8D 68 B8 48 81 EC 40 01 00 00"};
+    constexpr Pattern P_PlayAnimation{"PlayAnimation", "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 40 0F 29 74 24 30 41 8B F1 0F"};
     constexpr Pattern P_RemapControllerInput{"RemapControllerInput", "48 89 5C 24 10 56 48 83 EC 20 48 8B F1 48 8B DA 48 8B 49 78"};
     constexpr Pattern P_OnTeleportRes{"OnTeleportRes", "48 8B C4 4C 89 40 18 48 89 48 08 55 48 8D 68 A1 48 81 EC E0"};
     // The game's sender for TELEPORT_COMPLETED_REQ (id 1241 = 0x4D9 at the end).
@@ -181,6 +184,11 @@ namespace
     SetupPopupFn g_setup_popup{};
     RC::Unreal::FWeakObjectPtr g_dialog;          // our open dialog
     uint64_t t_remap{};
+    uint64_t t_play_anim{};
+    uint64_t t_set_difficult{};
+    std::vector<uint32_t> g_screen_classes;     // FName comparison indexes of the screens Lua adds the button to
+    LuaMadeSimple::Lua* g_lua{};                // set while the AutoClear Lua mod runs
+    bool g_in_lua{};
     RC::Unreal::FWeakObjectPtr g_pad_target;      // the Auto Clear button the controller key presses, while a screen is open
     uint32_t g_pad_key{};                         // that key's FName comparison index
 
@@ -343,6 +351,47 @@ namespace
         if (fn) target->ProcessEvent(fn, nullptr);
     }
 
+    // Call a global Lua function of the AutoClear mod with one integer, on the game thread (as its hooks run).
+    auto call_lua(const char* fn, uintptr_t arg) -> void
+    {
+        if (!g_lua || g_in_lua) return;
+        g_in_lua = true;
+        try
+        {
+            g_lua->prepare_function_call(fn);
+            g_lua->set_integer(static_cast<int64_t>(arg));
+            g_lua->call_function(1, 0);
+        }
+        catch (...) {}
+        g_in_lua = false;
+    }
+
+    // UDLayerBossBase::SetDifficult(Enable, DifficultType): the Hunt/Raid screen shows the selected boss difficulty.
+    auto hk_set_difficult(uintptr_t layer, bool enable, uint16_t type) -> void
+    {
+        reinterpret_cast<void (*)(uintptr_t, bool, uint16_t)>(t_set_difficult)(layer, enable, type);
+        call_lua("ACN_OnSelectionChanged", layer);
+    }
+
+    // UUserWidget::PlayAnimation. When one of our screens starts its intro animation (the moment it opens), tell the
+    // Lua side at once, instead of waiting for OnIntroAnimFinish about a second later.
+    auto hk_play_anim(RC::Unreal::UObject* w, RC::Unreal::UObject* anim, float start, int32_t loops, uint8_t mode,
+                      float speed, bool restore) -> void*
+    {
+        using namespace RC::Unreal;
+        using Fn = void* (*)(UObject*, UObject*, float, int32_t, uint8_t, float, bool);
+        void* r = reinterpret_cast<Fn>(t_play_anim)(w, anim, start, loops, mode, speed, restore);
+        if (!g_lua || g_in_lua || g_screen_classes.empty() || !w || !anim) return r;
+        auto cls = w->GetClassPrivate();
+        if (!cls) return r;
+        uint32_t name = cls->GetNamePrivate().GetComparisonIndex().ToUnstableInt();
+        if (std::find(g_screen_classes.begin(), g_screen_classes.end(), name) == g_screen_classes.end()) return r;
+        auto intro = w->GetValuePtrByPropertyNameInChain<UObject*>(STR("Intro_Anim"));
+        if (!intro || *intro != anim) return r;
+        call_lua("ACN_OnScreenOpening", reinterpret_cast<uintptr_t>(w));
+        return r;
+    }
+
     auto hk_set_disable(uintptr_t self, bool off) -> void
     {
         using Fn = void (*)(uintptr_t, bool);
@@ -357,6 +406,8 @@ namespace
                 reinterpret_cast<Fn>(t_set_disable)(reinterpret_cast<uintptr_t>(ours), off);
                 if (auto key = m.ours_key.Get()) set_render_opacity(key, off ? DISABLED_KEY_OPACITY : 1.0f);
                 g_mirroring = false;
+                // the game sets this button whenever the selection changes: refresh our label now
+                call_lua("ACN_OnSelectionChanged", reinterpret_cast<uintptr_t>(ours));
             }
         }
     }
@@ -437,6 +488,14 @@ namespace
             bool pad = remap.size() == 1 && detour(remap[0], reinterpret_cast<void*>(&hk_remap), &t_remap);
             if (!pad) t_remap = 0;
             g_screen_status += (pad ? "; controller key ok" : "; controller key not found");
+            auto play = find_all(t, P_PlayAnimation, 2);
+            bool opening = play.size() == 1 && detour(play[0], reinterpret_cast<void*>(&hk_play_anim), &t_play_anim);
+            if (!opening) t_play_anim = 0;
+            g_screen_status += (opening ? "; screen open ok" : "; screen open not found");
+            auto diff = find_all(t, P_SetDifficult, 2);
+            bool sel = diff.size() == 1 && detour(diff[0], reinterpret_cast<void*>(&hk_set_difficult), &t_set_difficult);
+            if (!sel) t_set_difficult = 0;
+            g_screen_status += (sel ? "; selection ok" : "; selection not found");
         }
 
         // The holder global: every match must point at the same address.
@@ -728,13 +787,23 @@ class AutoClearNative : public CppUserModBase
         g_detours.clear();
     }
 
+    auto on_lua_stop(StringViewType mod_name,
+                     LuaMadeSimple::Lua&,
+                     LuaMadeSimple::Lua&,
+                     LuaMadeSimple::Lua&,
+                     LuaMadeSimple::Lua*) -> void override
+    {
+        if (mod_name == STR("AutoClear")) g_lua = nullptr;
+    }
+
     auto on_lua_start(StringViewType mod_name,
                       LuaMadeSimple::Lua& lua,
+                      LuaMadeSimple::Lua& main_lua,
                       LuaMadeSimple::Lua&,
-                      LuaMadeSimple::Lua&,
-                      LuaMadeSimple::Lua*) -> void override
+                      LuaMadeSimple::Lua* hook_lua) -> void override
     {
         if (mod_name != STR("AutoClear")) return;
+        g_lua = hook_lua ? hook_lua : &main_lua;   // hook callbacks run on the game thread, as ours does
 
         lua.register_function("ACN_Ready", [](const LuaMadeSimple::Lua& l) -> int {
             l.set_bool(g_ready);
@@ -827,6 +896,27 @@ class AutoClearNative : public CppUserModBase
             if (addr) g_pad_target = reinterpret_cast<UObject*>(addr);
             else g_pad_target = static_cast<UObject*>(nullptr);
             l.set_bool(true);
+            return 1;
+        });
+        // ACN_WatchScreens("ClassA_C,ClassB_C") -> bool: call the global ACN_OnScreenOpening(address) when one of these
+        // screens starts its intro. False if the hook is not in place.
+        lua.register_function("ACN_WatchScreens", [](const LuaMadeSimple::Lua& l) -> int {
+            using namespace RC::Unreal;
+            std::string list = l.is_string() ? std::string(l.get_string()) : std::string();
+            g_screen_classes.clear();
+            size_t at = 0;
+            while (at <= list.size())
+            {
+                size_t comma = list.find(',', at);
+                if (comma == std::string::npos) comma = list.size();
+                if (comma > at)
+                {
+                    auto w = widen(list.substr(at, comma - at));
+                    g_screen_classes.push_back(FName(w.c_str(), FNAME_Add).GetComparisonIndex().ToUnstableInt());
+                }
+                at = comma + 1;
+            }
+            l.set_bool(t_play_anim != 0);
             return 1;
         });
         // ACN_DialogOpen() -> bool: our dialog is still on screen.
