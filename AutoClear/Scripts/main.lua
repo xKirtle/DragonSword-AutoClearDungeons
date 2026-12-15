@@ -1019,17 +1019,17 @@ local function can_skip(key)
     return t == 3 or t == 4
 end
 
--- The game's own reward popup (DENM_PopupPanelType 22 = ItemReward), filled by the native part with the items the
--- skipped run gave, the way the game fills it after other rewards.
-local REWARD_POPUP = 22
-local function show_reward_popup()
+-- The game's own "items received" popup (DENM_PopupPanelType 23 = ItemNotice, widget DPopupItemNotice), filled by
+-- the native part with the items the skipped run gave. (Type 22, ItemReward, has no widget in this game.)
+local REWARD_POPUP = 23
+local function show_reward_popup(key, left)
     if not ACN_ShowRewards then return false end
     local ok, err = pcall(function()
         StaticFindObject("/Script/DS.Default__DCustomUtil"):OpenNoticeString("", REWARD_POPUP)
     end)
     if not ok then log("could not open the reward popup: " .. tostring(err)); return false end
     local popup = nil
-    for _, cls in ipairs({ "DPopupItemReward_C", "DPopupItemReward" }) do
+    for _, cls in ipairs({ "DPopupItemNotice_C", "DPopupItemNotice" }) do
         for _, obj in ipairs(FindAllOf(cls) or {}) do
             pcall(function() if valid(obj) and obj:IsVisible() then popup = obj end end)
         end
@@ -1037,7 +1037,11 @@ local function show_reward_popup()
     end
     if not popup then log("the reward popup did not appear"); return false end
     local shown = false
-    pcall(function() shown = ACN_ShowRewards(popup:GetAddress()) end)
+    local name = key:gsub("^[^|]*|%s*", "")
+    local ok2, err2 = pcall(function()
+        shown = ACN_ShowRewards(popup:GetAddress(), "Auto Clear", string.format("%s cleared (%d charges left)", name, left))
+    end)
+    if not ok2 then log("reward popup error: " .. tostring(err2)) end
     log("reward popup " .. (shown and "filled" or "could not be filled"))
     return shown
 end
@@ -1060,7 +1064,7 @@ local function skip_run(key)
     local count, list = 0, ""
     pcall(function() count, list = ACN_Rewards() end)
     log(string.format("skip: %d reward(s): %s", count or 0, tostring(list)))
-    if not (count and count > 0 and show_reward_popup()) then
+    if not (count and count > 0 and show_reward_popup(key, budget())) then
         notice(string.format("Auto Clear: %s cleared. Rewards added (%d charges left).", key:gsub("^[^|]*|%s*", ""), budget()))
     end
 end

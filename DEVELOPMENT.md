@@ -95,7 +95,7 @@ never scan every object during play.
 `native/` is a UE4SS C++ mod (`dlls/main.dll`) that drives the in-process server through a whole solo run: enter,
 teleport completed, loading done, complete, leave, teleport completed. It blocks the game's travel, loading and
 result handlers meanwhile, so the server grants rewards, clear counts and quest progress with no loading screen. The
-rewards are read from the blocked result message and shown in the game's own `ItemReward` popup (type 22). Every
+rewards are read from the blocked result message and shown in the game's own "items received" popup (`DPopupItemNotice`, type 23). Every
 function is found by byte pattern; after a game update the log says which pattern is missing, and the Lua mod falls
 back to playing runs. Details and addresses: `research/NOTES.md`.
 
