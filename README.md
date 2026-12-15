@@ -110,3 +110,7 @@ clear. The mod's own data is in `clears.txt`.
 - `AutoClearProbe/`: the logging mod used to research the game (not needed to play).
 - `research/`: notes, the game's extracted message schema and scripts used to find its functions.
 - `DEVELOPMENT.md`: how the game works underneath, what was learned, and the release checklist.
+
+## License
+
+[MIT](LICENSE). DragonSword Awakening and its assets belong to their owners; this mod contains none of them.
