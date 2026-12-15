@@ -33,6 +33,7 @@
 
 #include <Windows.h>
 #include <algorithm>
+#include <initializer_list>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -310,6 +311,22 @@ namespace
         PLH::FnCast(t_on_loading, &hk_on_loading)(p, a2, a3);
     }
 
+    // Call a global Lua function of the AutoClear mod with one integer, on the game thread (as its hooks run).
+    auto call_lua(const char* fn, std::initializer_list<int64_t> args) -> void
+    {
+        if (!g_lua || g_in_lua) return;
+        g_in_lua = true;
+        try
+        {
+            g_lua->prepare_function_call(fn);
+            for (auto a : args) g_lua->set_integer(a);
+            g_lua->call_function(static_cast<int32_t>(args.size()), 0);
+        }
+        catch (...) {}
+        g_in_lua = false;
+    }
+    auto call_lua(const char* fn, uintptr_t arg) -> void { call_lua(fn, {static_cast<int64_t>(arg)}); }
+
     auto hk_on_game_end(uintptr_t p, uintptr_t a2, uintptr_t a3) -> void
     {
         if (blocking())
@@ -324,6 +341,14 @@ namespace
             return;
         }
         PLH::FnCast(t_on_game_end, &hk_on_game_end)(p, a2, a3);
+        // A run the player played ended: tell the Lua side (it counts wins). WS2GC_DUNGEON_GAME_END_NTY: ret +0x58,
+        // region_cid +0x5C, play_end_type +0x60. The dungeon id and start type are the last ones the game started.
+        if (p)
+        {
+            call_lua("ACN_OnRunEnd", {static_cast<int64_t>(g_last_id), static_cast<int64_t>(g_last_type),
+                                      *reinterpret_cast<int32_t*>(p + 0x58), *reinterpret_cast<uint32_t*>(p + 0x5C),
+                                      *reinterpret_cast<uint32_t*>(p + 0x60)});
+        }
     }
 
     auto hk_on_leave_res(uintptr_t p, uintptr_t a2, uintptr_t a3) -> void
@@ -351,20 +376,6 @@ namespace
         if (fn) target->ProcessEvent(fn, nullptr);
     }
 
-    // Call a global Lua function of the AutoClear mod with one integer, on the game thread (as its hooks run).
-    auto call_lua(const char* fn, uintptr_t arg) -> void
-    {
-        if (!g_lua || g_in_lua) return;
-        g_in_lua = true;
-        try
-        {
-            g_lua->prepare_function_call(fn);
-            g_lua->set_integer(static_cast<int64_t>(arg));
-            g_lua->call_function(1, 0);
-        }
-        catch (...) {}
-        g_in_lua = false;
-    }
 
     // UDLayerBossBase::SetDifficult(Enable, DifficultType): the Hunt/Raid screen shows the selected boss difficulty.
     auto hk_set_difficult(uintptr_t layer, bool enable, uint16_t type) -> void
@@ -634,6 +645,20 @@ namespace
     }
 
     // The dialog if it is still ours and on screen.
+    // Opens the game's "items received" popup and fills it with the skipped run's rewards, in one call.
+    auto open_rewards(const std::wstring& title, const std::wstring& text) -> bool
+    {
+        using namespace RC::Unreal;
+        if (!g_open_popup || g_rewards.empty()) return false;
+        auto player = UObjectGlobals::FindFirstOf(STR("DsClientLocalPlayer"));
+        if (!player) return false;
+        auto manager = read_ptr(reinterpret_cast<uintptr_t>(player) + LOCAL_PLAYER_POPUPS);
+        if (!manager) return false;
+        uint64_t no_callback[8]{};
+        auto popup = g_open_popup(manager, ITEM_NOTICE_POPUP, 0, 0, no_callback);
+        return popup && show_rewards(popup, title, text);
+    }
+
     auto open_dialog_widget() -> RC::Unreal::UObject*
     {
         auto p = g_dialog.Get();
@@ -864,6 +889,13 @@ class AutoClearNative : public CppUserModBase
             l.set_integer(static_cast<int64_t>(g_rewards.size()));
             l.set_string(rewards_text());
             return 2;
+        });
+        // ACN_OpenRewards(title, text) -> bool: the game's "items received" popup with the last skip's rewards.
+        lua.register_function("ACN_OpenRewards", [](const LuaMadeSimple::Lua& l) -> int {
+            std::string title = l.is_string() ? std::string(l.get_string()) : std::string("Auto Clear");
+            std::string text = l.is_string() ? std::string(l.get_string()) : std::string();
+            l.set_bool(open_rewards(widen(title), widen(text)));
+            return 1;
         });
         lua.register_function("ACN_ShowRewards", [](const LuaMadeSimple::Lua& l) -> int {
             if (!l.is_integer())

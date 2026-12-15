@@ -1,7 +1,20 @@
 # Development notes
 
 What the game does underneath, and what was learned building Auto Clear. The game is Unreal Engine 5.3.2
-(`DSClient-Win64-Shipping.exe`), modded with UE4SS 4.0 Lua.
+(`DSClient-Win64-Shipping.exe`), modded with UE4SS 4.0: a Lua script for the UI and bookkeeping, and a C++ mod (`native/`) for everything that
+touches the game's own code.
+
+## Before release
+
+- [ ] Idle test: leave the game on a screen with the Auto Clear button for 10+ minutes without a crash (fix for the
+      Lua timers running on two threads, 15 Dec 2026)
+- [ ] Raids: unlock and Auto Clear a Raid, skipped and with `PLAY_RUNS = true`
+- [x] Reading the id from the screen: Hunts and dungeons, every difficulty, change with the selection (15 Dec 2026)
+- [x] After a skip: teleporting, starting a normal run and quest progress still work (15 Dec 2026)
+- [x] Wins counted from the native run-end report (`ACN_OnRunEnd`): a won Solo run ends with type 4 and counts; an
+      abandoned one sends no result and doesn't (15 Dec 2026)
+- [ ] Without the native part: no button, and an error in the log
+- [ ] Trait dungeons: read `DPanelDungeonAbility`'s dungeon id natively, then add the screen back to `SCREENS`
 
 ## The game
 
@@ -13,7 +26,7 @@ What the game does underneath, and what was learned building Auto Clear. The gam
 - **Names.** Hunts are `Suppresion` internally (`DPanelDungeonSuppresion`, `DLayerDungeonSuppresionLobby`), Raids
   are `DPanelDungeonRaid`. Both derive from `DPanelBossBase` (`OnReleasedSinglePlayButton`,
   `OnReleasedMultiPlayButton`, `LayerLobby` with `TextTitle`, `TextDifficult`, `ButtonLeft` = Multiplayer,
-  `ButtonRight` = Solo). Dungeons use `DPanelDungeon` (list, difficulties, `DButton_Start`); gold/EXP dungeons use
+  `ButtonRight` = Solo). Dungeons use `DPanelDungeon` (list, difficulties, `DButton_Start`); Trait dungeons use
   `DPanelDungeonAbility` (`BtnStart`).
 - **Stats are protected.** HP and stats are `FDsSecureInt` / `FDsSecureFloat` (encrypted, cheat-detected): do not
   write them.
@@ -25,18 +38,17 @@ What the game does underneath, and what was learned building Auto Clear. The gam
   `DsMonsterCharacter`.
 - `Monster.DestroyKill` removes the boss **without** a win and soft-locks the run. An empty tag does nothing.
   `DsCheatManager:KillAllMonsters` and `ServerCheat("...")` do nothing.
-- The win: the Hunt's `<Map>_Boss_trigger_LV<n>_C:OnSuccess_*` fires, then
-  `DPopupDungeonResult_C:Fx_UI_Result_Victory01_Event` (twice). The mod hooks only the second: it has one fixed name
-  (the triggers' names are generated per boss and could only be found by scanning every object, which froze the game
-  for a moment at the start of each run). It loads the result screen's class first, so the hook exists before the
-  first win.
+- The win: the server's `WS2GC_DUNGEON_GAME_END_NTY` (ret, region_cid, play_end_type; type 4 on a cleared run). The
+  native part hooks the client's handler and reports each played run's end to Lua (`ACN_OnRunEnd`, with the dungeon
+  id and start type of the last `MATCHING_START`). Earlier versions hooked the result screen's victory effect
+  (`DPopupDungeonResult_C:Fx_UI_Result_Victory01_Event`), which needed its class loaded first.
 - Retry: `DPopupDungeonResult:OnReleasedRetryButton` (also `DLayerPanelIngameDungeonRetry`). A retried run goes
   through `OnReleasedSinglePlayButton` again.
 
 ## Dungeons
 
 - Started from `DPanelDungeon` (`OnReleaseStartButton`, then a team screen `DLayerDungeonParty`), maps under
-  `/Maps/Dungeon/single/`. Gold/EXP dungeons: `DPanelDungeonAbility` (`TextTitle`, `TextDifficult`, `BtnStart`).
+  `/Maps/Dungeon/single/`. Trait dungeons: `DPanelDungeonAbility` (`TextTitle`, `TextDifficult`, `BtnStart`).
 - The dungeon screen's selection: the `DungeonList` entry (`DDungeonLevelUserWidget.DungeonTitle`) for which
   `UserObjectListEntryLibrary:IsListItemSelected` is true, and the checked `listCanvasBoxDifficult` tab
   (`DifficultTab:IsChecked()`), whose text is the same index of `listCanvasBoxDiffText`.
@@ -53,14 +65,14 @@ What the game does underneath, and what was learned building Auto Clear. The gam
 - **The screen survives being hidden** (e.g. while picking a team): reuse a button already in the layout instead of
   adding another.
 - **Controller.** Buttons have a `ButtonActionInputType` (`EActionInputType`: 102 Solo/A, 105 Multiplayer/X,
-  106 reward list/Y). R3 is used by the Hunt screen too. Stick clicks have no UI action, so the mod polls
-  `PlayerController:IsInputKeyDown("Gamepad_LeftThumbstick")` while the screen is open.
+  106 reward list/Y). R3 is used by the Hunt screen too. Stick clicks have no UI action, so the native part hooks
+  `UGameViewportClient::RemapControllerInput` (every controller key passes through it) and presses our button.
 - **Key icon.** The game only manages `DUWGKey` for buttons with a UI action. The mod mirrors Solo's icon state
   (switcher page 2 = controller) and sets `MainPad_*` to `Icon_Pad_L_Push_Sprite` at 0.8 scale.
-- **Dialog.** `Default__DCustomUtil:OpenNoticeString(text, 48)` opens the game's generic confirm popup
-  (`DENM_PopupPanelType` 48 = `PublicMultiPurpose`, widget `DPublicPopup_DefVertical_C`) through its popup system,
-  so mouse and controller work. It ignores the text and shows a Korean placeholder: fill `TitleText`,
-  `DescriptionText` and the button labels in the same frame, and check again for half a second.
+- **Dialog.** The game's generic confirm popup (`DENM_PopupPanelType` 48 = `PublicMultiPurpose`, widget
+  `DPublicPopup_DefVertical_C`). `Default__DCustomUtil:OpenNoticeString(text, 48)` opens it but never sets it up (a
+  Korean placeholder shows); the native part opens it through the popup manager and fills it through the game's
+  own setup function in the same call.
   `OnReleasedOkButton` / `OnReleasedCancelButton` / `OnReleasedCloseButton` report the choice. Type 52
   (`NoticeTransparent`) is the toast used for notices.
 
@@ -108,7 +120,7 @@ The selected content's dungeon id comes from the open screen, at the spot the ga
 `DPanelBossBase::OnReleasedSinglePlayButton` passes `*(u32*)(LayerLobby + 0x3EC)` (LayerLobby is the panel's
 `+0x468`), and `DPanelDungeon::OnReleaseStartButton` passes `**(u32**)(panel + 0x500)`, both to the matching
 manager. The DLL finds those two handlers by pattern and takes the offsets from their instructions, so a layout
-change in an update is picked up as long as the code keeps its shape. Gold/EXP dungeons (`DPanelDungeonAbility`)
+change in an update is picked up as long as the code keeps its shape. Trait dungeons (`DPanelDungeonAbility`)
 aren't read yet; they use the id recorded when you start one by hand.
 
 Build (Visual Studio 2022 with the C++ workload, Rust for UE4SS's patternsleuth, RE-UE4SS at the commit in the

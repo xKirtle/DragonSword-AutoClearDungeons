@@ -1,81 +1,112 @@
 # DragonSword Awakening: Auto Clear
 
-An unofficial fan mod for **DragonSword Awakening** (Steam) that lets you skip the fighting in content you have
-already beaten. Once you have won a Hunt on a difficulty a few times yourself, an **Auto Clear** button on its screen
-starts a run that wins itself and pays out the game's normal rewards, a limited number of times per hour.
+An unofficial mod for **DragonSword Awakening** (Steam, Windows) that lets you skip content you have already
+mastered. Win a Hunt, Raid or dungeon on a difficulty a few times yourself, and an **Auto Clear** button on its screen
+finishes further runs for you: no loading screen, no fighting, the game's normal rewards. A limited number of times
+per hour.
 
-Not affiliated with the game's developer or publisher.
+Not affiliated with the game's developer or publisher. Use at your own risk; back up your save before installing.
 
-## What it does
+## Features
 
-- **Opt-in, per run.** Hunts play exactly as before. Auto Clear is a separate button, above **Solo Mode**.
-- **Earned.** Each boss and difficulty unlocks after 3 manual Solo wins (`CLEARS_TO_UNLOCK`).
-- **Capped.** 10 auto-clears in any hour (`MAX_AUTO_PER_HOUR`). Each charge comes back one hour after it was used.
-- **The game's own rewards.** The mod does not create items. It runs the game's own server logic for a finished run,
-  so the game rolls the drops, counts the clear and updates quests as if you had played it.
-- **Single player only.** Multiplayer runs are never touched or counted.
+- **Opt-in.** Nothing changes about the game's own buttons. Auto Clear is a separate button, above **Solo Mode** (or
+  **Start** on the dungeon screen).
+- **Earned.** Each boss or dungeon unlocks per difficulty after 3 Solo wins (`CLEARS_TO_UNLOCK`).
+- **Limited.** 10 Auto Clears in any hour (`MAX_AUTO_PER_HOUR`). Each charge comes back one hour after it was used.
+- **The game's own rewards.** The mod creates no items. It takes the game's built-in server through the same steps
+  as a finished run, so the game rolls the drops, counts the clear and updates quests exactly as if you had played.
+- **Leaves your records alone.** A skipped run doesn't write a score, so your best score on a Hunt is untouched.
+- **Solo only.** Multiplayer runs are never touched or counted.
+- **Controller support.** **L3** (click the left stick) presses Auto Clear.
 
-The button reads `Auto Clear (7/10)` (charges left this hour). Clicking it, or pressing **L3** on a controller, opens
-a dialog with the charges and recharge timers, or with how many more wins a locked boss needs. **Start** skips the
-run: no loading screen, and the rewards appear in the game's "items received" popup. If a run can't be skipped, the
-dialog says why and offers only OK; the mod never plays a run unless you set `PLAY_RUNS`.
+| Content | Status |
+| --- | --- |
+| Hunts | Working |
+| Dungeons (Goblin Bandits' Cave, Corrupted Bedchamber, ...) | Working |
+| Raids | Not tested yet |
+| Currency dungeons | Working |
+| Trait dungeons | Not supported yet (no button) |
 
-The mod needs its native part (`dlls/main.dll`): it reads the selected boss or dungeon from the open screen, calls
-into the game's code directly, and handles the screen events and the L3 key. If it doesn't load, the mod stays off
-and the log says so. A game update can break single pieces of it: the log then says what is missing (for example,
-the dialog says runs can't be skipped, or L3 stops pressing the button).
+## Requirements
 
-**After a game update, as a last resort:** set `PLAY_RUNS = true` in `AutoClear\Scripts\main.lua`. Start then plays
-the run and wins it for you: about 3 seconds after a Hunt loads the boss is defeated, and in a dungeon each room's
-monsters are defeated as you walk in (you still walk from room to room to the boss). This mode only uses the game's
-scripting, so it survives most updates.
-
-| Content | Skipped (default) | Played (`PLAY_RUNS = true`) |
-| --- | --- | --- |
-| Hunts | Working, tested in game (Furcas) | Working, tested in game |
-| Raids | Not tested yet | Not tested yet |
-| Dungeons (Goblin Bandits' Cave, ...) | Working, tested in game (Corrupted Bedchamber) | Working, tested in game (Corrupted Bedchamber) |
-| Gold/EXP dungeons | Only after a run started by hand (the screen isn't read yet) | Not tested yet |
-
-### Before release
-
-- [ ] Idle test: leave the game on a screen with the Auto Clear button for 10+ minutes without a crash (fix for the
-      Lua timers running on two threads, 15 Dec 2026)
-- [ ] Raids: unlock and Auto Clear a Raid, skipped and with `PLAY_RUNS = true`
-- [x] Reading the id from the screen: Hunts and dungeons, every difficulty, change with the selection (15 Dec 2026)
-- [ ] After a skip: teleporting, starting a normal run and quest progress still work
-- [ ] Without the native part: no button, and an error in the log
+- DragonSword Awakening on Steam (Windows).
+- [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) **4.x** (tested with 4.0.0).
 
 ## Install
 
-Needs [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) 4.x installed in the game (`DS\Binaries\Win64`).
+1. **Install UE4SS** if you don't have it: download the latest 4.x release from the UE4SS GitHub page and extract it
+   into the game's `DS\Binaries\Win64` folder (next to `DSClient-Win64-Shipping.exe`). In Steam: right-click the
+   game, **Manage > Browse local files**, then open `DS\Binaries\Win64`.
+2. **Copy the `AutoClear` folder** from this mod into `DS\Binaries\Win64\ue4ss\Mods\`. It contains
+   `Scripts\main.lua`, `dlls\main.dll` and `enabled.txt`; all three are needed.
+3. **Start the game.** The mod is active once you reach the main menu.
 
-Copy the `AutoClear` folder into `DS\Binaries\Win64\ue4ss\Mods\` (or run `tools\install.ps1`), then start the game,
-or press Ctrl+R in game to reload Lua mods.
+To check it loaded, open `DS\Binaries\Win64\ue4ss\UE4SS.log` and look for a line like
+`[AutoClear] native part: ready (...)`.
+
+## How to use
+
+1. **Win in Solo Mode.** Every Solo win of a Hunt, Raid or dungeon counts for that boss and difficulty; a small notice
+   shows the count.
+2. **Open its screen.** The button reads `Auto Clear` until that difficulty is unlocked, then `Auto Clear (9/10)`:
+   your charges left this hour. It's greyed out, like Solo Mode, on difficulties the game itself hasn't unlocked.
+3. **Press it** (or L3). A dialog shows your charges and when the next one comes back, or how many more wins a locked
+   difficulty needs.
+4. **Start.** The run is cleared at once and the game's "items received" popup lists your rewards.
+
+**F7** shows your status. In the UE4SS console (F10), `autoclear list` lists every boss and dungeon with its wins.
 
 ## Settings
 
-The `CONFIG` table at the top of `AutoClear\Scripts\main.lua`:
+Edit the `CONFIG` table at the top of `AutoClear\Scripts\main.lua` (a text editor is fine), then restart the game:
 
-| Setting | Default | |
+| Setting | Default | What it does |
 | --- | --- | --- |
-| `CLEARS_TO_UNLOCK` | 3 | manual wins that unlock a boss and difficulty |
-| `MAX_AUTO_PER_HOUR` | 10 | auto-clears in any hour |
-| `PLAY_RUNS` | false | play each run and win it instead of skipping it (a last resort after a game update) |
-| `USE_DIALOG` | true | the button opens the dialog first |
-| `AUTO_REPEAT` | false | with `PLAY_RUNS`: press Retry by itself after an auto-won run |
+| `CLEARS_TO_UNLOCK` | 3 | Solo wins that unlock a boss or dungeon on a difficulty |
+| `MAX_AUTO_PER_HOUR` | 10 | Auto Clears in any hour |
+| `PLAY_RUNS` | false | play each run and win it automatically instead of skipping it (see below) |
 | `PAD_KEY` | `Gamepad_LeftThumbstick` | controller button for Auto Clear (L3) |
-| `STOP_KEY` / `STATUS_KEY` | F6 / F7 | stop an auto-clear / show status |
+| `STATUS_KEY` | F7 | show the status |
 
-Win counts and used charges are kept in `AutoClear\clears.txt`, per the game's dungeon id (`#100001`, with a
-`name:` line saying which boss and difficulty it is), so they don't depend on the game's language. Files from older versions are converted on load (`clears.txt.bak` keeps the
-old one).
+Your wins and used charges are saved in `AutoClear\clears.txt`, by the game's internal dungeon id, so they don't
+depend on the game's language. Keep this file when updating the mod.
 
-Console commands (F10): `autoclear` (status), `autoclear list` (every boss and its wins).
+## After a game update
 
-## Repository
+Part of the mod (`dlls\main.dll`) calls into the game's code directly, so a game update can break it. The mod is
+built to fail safely: whatever it can't find is switched off, and the log says what.
 
-- `AutoClear/`: the mod.
-- `AutoClearProbe/`: the logging mod used to research the game (not needed to play; ships disabled).
-- `tools/install.ps1`: copies the mod into the game.
-- `DEVELOPMENT.md`: how the game works underneath, and what was learned building this.
+- **The button is gone:** the DLL didn't load. Look for `[AutoClear]` errors in `UE4SS.log`, and check for a
+  newer version of the mod.
+- **The dialog says runs can't be skipped:** the skipping code wasn't found. As a stopgap, set `PLAY_RUNS = true`.
+  Start then plays the run and wins it for you: in a Hunt the boss is defeated a few seconds after it loads; in a
+  dungeon each room's monsters are defeated as you walk in, and you still walk to the boss. With `PLAY_RUNS`,
+  pressing **Retry** on the result screen auto-clears again while you have charges; **F6** stops.
+- **L3 doesn't press the button:** the controller hook wasn't found; the mouse still works.
+
+Please report what the log says along with the game version.
+
+## Uninstall
+
+Delete `DS\Binaries\Win64\ue4ss\Mods\AutoClear`. Everything the mod gave you came from the game's own reward
+system, so it stays in your inventory.
+
+## FAQ
+
+**Is this cheating?** It's a single-player convenience: you have to beat content yourself before you can skip it, and
+you get exactly what a normal clear gives. It never touches multiplayer.
+
+**Does it change my save?** Only the way a normal clear does: the game itself grants the rewards and counts the
+clear. The mod's own data is in `clears.txt`.
+
+**Why a limit per hour?** To keep farming from replacing the game. Raise `MAX_AUTO_PER_HOUR` if you disagree.
+
+## For developers
+
+- `AutoClear/`: the mod (Lua script; the built DLL goes in `dlls/`).
+- `native/`: the C++ part, a UE4SS C++ mod built against
+  [RE-UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) (see `DEVELOPMENT.md` for the build).
+- `tools/install.ps1`: builds nothing, copies the mod (and the built DLL, with the game closed) into the game.
+- `AutoClearProbe/`: the logging mod used to research the game (not needed to play).
+- `research/`: notes, the game's extracted message schema and scripts used to find its functions.
+- `DEVELOPMENT.md`: how the game works underneath, what was learned, and the release checklist.

@@ -11,7 +11,7 @@ $src = Join-Path $PSScriptRoot '..\AutoClear'
 $dst = Join-Path $mods 'AutoClear'
 New-Item -ItemType Directory -Force (Join-Path $dst 'Scripts') | Out-Null
 Copy-Item (Join-Path $src 'Scripts\main.lua') (Join-Path $dst 'Scripts\main.lua') -Force
-Copy-Item (Join-Path $src 'README.md') (Join-Path $dst 'README.md') -Force
+Copy-Item (Join-Path $PSScriptRoot '..\README.md') (Join-Path $dst 'README.md') -Force
 if (-not (Test-Path (Join-Path $dst 'enabled.txt'))) { New-Item -ItemType File (Join-Path $dst 'enabled.txt') | Out-Null }
 Write-Host "Installed the Lua mod to $dst (press Ctrl+R in game to reload)"
 

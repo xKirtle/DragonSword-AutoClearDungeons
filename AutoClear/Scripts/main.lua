@@ -1,56 +1,40 @@
--- AutoClear: an "Auto Clear" button on the Hunt and Raid screens. Once you have beaten a boss on a difficulty
--- yourself a few times, the button starts a single-player run of it that is won for you, and the game pays out as
--- usual. Runs started with the normal buttons are untouched.
+-- AutoClear: an "Auto Clear" button on the Hunt, Raid and dungeon screens. Win a boss or dungeon on a difficulty
+-- yourself a few times (Solo Mode), and the button finishes further runs of it for you, up to an hourly limit.
 --
--- How it works (found with the AutoClearProbe mod, 14 Dec 2026):
---  * Hunts (DPanelDungeonSuppresion) and Raids (DPanelDungeonRaid) share DPanelBossBase; its lobby layer
---    (DLayerBossBase) shows the boss name (TextTitle) and difficulty (TextDifficult). Those two texts are the key
---    clears are counted under (clears.txt next to this Scripts folder).
---  * The button is a second instance of the layer's own DButtonCommon class, added next to ButtonRight. Its clicks
---    arrive through DButtonCommon:OnButtonReleased, which is hooked.
---  * The button calls the panel's OnReleasedSinglePlayButton, the run is marked as auto, and once the boss is in the
---    dungeon each monster is killed with DETUtil.ETMonsterKillInServer(<spawn group>, Monster.HPKill), the call the
---    game's own event scripts use. The boss trigger succeeds, the server emulator rolls the drops and the normal
---    result screen shows. (Monster.DestroyKill removes the boss without a win and soft-locks the run: never use it.)
---  * Retry after an auto-won run auto-clears again (while charges are left). With AUTO_REPEAT the mod presses Retry
---    itself until the hourly cap is reached or F6 is pressed.
+-- How it works:
+--  * The native part (dlls/main.dll, required) skips the run: it drives the game's built-in server through the same
+--    steps as a played run (enter, loading done, complete, leave) while blocking the trip to the dungeon, so the
+--    normal rewards, clear counts and quest progress are granted without a loading screen. It also reads the
+--    selected dungeon id from the open screen, reports finished runs (wins are counted from them), opens the
+--    game's own dialog and reward popup, mirrors Solo Mode's disabled state, and presses the button on L3.
+--  * This script adds the button (a second instance of the screen's own button class) and keeps its label, the
+--    win counts and the hourly charges (clears.txt, per dungeon id).
+--  * PLAY_RUNS = true (last resort after a game update): Start plays the run and wins it with the call the game's
+--    own event scripts use, DETUtil.ETMonsterKillInServer(<spawn group>, Monster.HPKill). (Monster.DestroyKill
+--    removes the boss without a win and soft-locks the run: never use it.)
 --
---  * Skipping (the default; needs the native part, dlls/main.dll): Start skips the run instead of playing it. The
---    native part drives the game's built-in server through the same steps as a played run (enter, loading done,
---    complete, leave) while blocking the game's travel to the dungeon, so the server grants the normal rewards,
---    clear counts and quest progress without a loading screen. It reads the run's dungeon id from the open screen
---    (or uses the id recorded from a run you started yourself). When a run can't be skipped the dialog says why;
---    runs are only ever played (the description above) with PLAY_RUNS = true.
---
--- Keys: F6 stops auto-clearing (the current run and the repeats), F7 shows the status.
+-- Keys: F6 stops an auto-clear (PLAY_RUNS), F7 shows the status.
 -- Console (F10 or ~):  autoclear        status
---                      autoclear list   every boss and difficulty with its clears
---                      autoclear ui     log the lobby's widget layout (for placing the button)
+--                      autoclear list   every boss / dungeon and difficulty with its wins
 
 local CONFIG = {
-    PLAY_RUNS         = false,
-    DISABLED_KEY_OPACITY = 0.5, -- the game fades a disabled button's controller icon to this (seen 15 Dec 2026)  -- false: skip runs (no loading screen; needs the native part). true: play each run
-                                -- and win it automatically instead (dungeons: rooms are cleared as you walk in). A
-                                -- last resort for when skipping stops working after a game update.
+    PLAY_RUNS         = false,  -- false: skip runs (no loading screen). true: play each run and win it automatically
+                                -- instead (dungeons: rooms are cleared as you walk in). A last resort for when
+                                -- skipping stops working after a game update.
     CLEARS_TO_UNLOCK  = 3,      -- manual wins of a boss on a difficulty before Auto Clear works for it
     MAX_AUTO_PER_HOUR = 10,     -- auto-won runs allowed in any 60 minutes
     AUTO_REPEAT       = false,  -- press Retry by itself after an auto-won run (off: you press Retry, and a Retry
                                 -- after an auto-won run is auto-cleared too while charges are left)
     KILL_DELAY_MS     = 3000,   -- wait after the dungeon loads before killing
     RETRY_DELAY_MS    = 8000,   -- time to look at the rewards before Retry
-    KILL_TIMEOUT_S    = 120,    -- Hunts / Raids: give up if the boss is not defeated by then (dungeons: no limit)    -- give up if the run is not won by then (keeps trying every 1.5 s until then)
+    KILL_TIMEOUT_S    = 120,    -- Hunts / Raids: give up if the boss is not defeated by then (dungeons: no limit)
     BUTTON_GAP        = 12,     -- pixels between the Auto Clear button and the button it is placed above
-    PAD_KEY           = "Gamepad_LeftThumbstick",    -- controller button that presses Auto Clear (LS / L3);
-                                -- "Gamepad_RightThumbstick" for RS / R3 (the Hunt screen already uses R3). Read directly, not through the game's bindings.
+    PAD_KEY           = "Gamepad_LeftThumbstick",    -- controller button that presses Auto Clear (LS / L3)
     PAD_ICON          = "/Game/Art/UI/InGame/Common/ControlKey/Icon_Pad_L_Push_Sprite.Icon_Pad_L_Push_Sprite",
                                 -- the key icon drawn on the button in controller mode (Icon_Pad_R_Push_Sprite for R3)
-    PAD_ICON_SCALE    = 0.9,    -- size of the L3 icon next to the game's own key icons (console: autoclear iconscale <n>)
+    PAD_ICON_SCALE    = 0.9,    -- size of the L3 icon next to the game's own key icons
     PAD_ICON_OFFSET_Y = 1,      -- moves the L3 icon down (pixels) to line up with the game's round key icons
-    MATCH_SIZE        = false,  -- debug: measure the game's button and force ours to its size
-    USE_DIALOG        = true,   -- the button opens a confirm dialog with charges and recharge timers first
-    DIALOG_POPUP      = 48,     -- the game's popup type used for it (DENM_PopupPanelType 48 = PublicMultiPurpose)
-    PAD_ACTION        = 0,      -- optional: a game UI action for the button instead (EActionInputType; 0 = none).
-                                -- On the Hunt screen 102 is Solo (A), 105 Multiplayer (X), 106 the reward list (Y).
+    WIN_END_TYPE      = 4,      -- the game's play_end_type for a won run (seen on skipped runs)
     STOP_KEY          = Key.F6,
     STATUS_KEY        = Key.F7,
 }
@@ -58,10 +42,9 @@ local CONFIG = {
 local KILL_TAG = "Monster.HPKill"
 local NOTICE_TRANSPARENT = 52   -- DENM_PopupPanelType::NoticeTransparent
 
--- Wins are kept per dungeon id ("#100001"), the game's own language-independent id, read from the open screen or
--- from the run the game started (native part). Without the native part they fall back to the on-screen
--- "<Kind> | <name> | <difficulty>", which is merged into the id the first time the id is known.
--- names: the on-screen text last seen for each id (for messages); ids: legacy name -> id, only while converting.
+-- Wins are kept per dungeon id ("#100001"), the game's own language-independent id (native part).
+-- names: "<Kind> | <name> | <difficulty>" last seen for each id (for messages); ids: legacy name -> id, only while
+-- converting files from before ids were keys.
 local data = { clears = {}, auto = {}, ids = {}, types = {}, names = {} }
 local retry_auto = nil  -- when Retry was pressed on an auto-won run (os.clock)
 local arm_next = false -- set by the button just before it presses Single Play
@@ -73,8 +56,7 @@ local loading = false  -- a map is loading: the UI must not be touched
 local active_entry = nil   -- the button on the Hunt / Raid screen open right now (set by the 500 ms sweep)
 local set_pad_target       -- defined with the screen sweep
 local closing = {}         -- address of a screen the game is closing -> true, until it is really gone
-local dialog = nil     -- the open Auto Clear dialog: { popup, name, entry, key }
-local hook_dungeon_functions
+local dialog = nil     -- the open Auto Clear dialog: { addr, entry, key, text, label, locked }
 
 ------------------------------------------------------------------------------------------------------------ utility
 
@@ -228,48 +210,31 @@ local function current_world()
     return name
 end
 
--- "Hunt | Lopi | Difficulty 3", from what the lobby shows
+-- The difficulty of a dungeon id: its last digit (Furcas 100001-100005, Corrupted Bedchamber 10401-10403).
+local DIFFICULTIES = { "Normal", "Hard", "Very Hard", "Extreme", "Hell" }
+local function difficulty(id)
+    local d = id % 10
+    return DIFFICULTIES[d] or ("Difficulty " .. d)
+end
+local function clean(s) return (s or "?"):gsub("[\t\r\n]", " "):gsub("^%s+", ""):gsub("%s+$", "") end
+
+-- "Hunt | Furcas ... | Normal": the boss name the lobby shows, and the difficulty of the selected id
 local function menu_key(panel, kind)
-    local title, diff = nil, nil
-    pcall(function()
-        local layer = panel.LayerLobby
-        title, diff = text_of(layer.TextTitle), text_of(layer.TextDifficult)
-    end)
-    if not title or title == "" then return nil end
-    local clean = function(s) return (s or "?"):gsub("[\t\r\n]", " "):gsub("^%s+", ""):gsub("%s+$", "") end
-    return kind .. " | " .. clean(title) .. " | " .. clean(diff)
+    local id, title = screen_id(panel), nil
+    pcall(function() title = text_of(panel.LayerLobby.TextTitle) end)
+    if not id then return nil end
+    if not title or title == "" then title = "#" .. id end
+    return kind .. " | " .. clean(title) .. " | " .. difficulty(id)
 end
 
--- "Dungeon | Goblin Bandits' Cave | Hard", from the dungeon screen: the selected entry of its list and the checked
--- difficulty tab. (Gold / EXP dungeons have a title and difficulty text like the Hunt screen.)
-local DIFFICULTY_NAMES = { "Normal", "Hard", "Very Hard" }   -- the dungeon screen's tabs, by position (its own labels mix languages)
-local dungeon_diff = {}   -- dungeon screen -> the difficulty tab last checked (from the tabs' own events)
-
--- Which difficulty tab is selected: whichever signal the tabs give (logged by dungeon_debug while this is worked out).
-local function selected_tab(panel)
-    -- only the selected tab shows its difficulty label under it
-    local shown = {}
-    pcall(function()
-        panel.listCanvasBoxDiffText:ForEach(function(i, t)
-            local w = t:get()
-            local vis = false
-            pcall(function() vis = w:IsVisible() and w:GetRenderOpacity() > 0.01 end)
-            pcall(function() local p = w:GetParent(); if vis and valid(p) then vis = p:IsVisible() end end)
-            if vis then shown[#shown + 1] = i end
-        end)
-    end)
-    if #shown == 1 then return shown[1] end
-    return dungeon_diff[panel:GetFullName()]
-end
-
+-- "Dungeon | Goblin Bandits' Cave | Hard": the selected entry of the dungeon list (Trait dungeons show a title
+-- like the Hunt screen), and the difficulty of the selected id
 local function dungeon_key(panel)
-    local title, diff = nil, nil
-    pcall(function() title, diff = text_of(panel.TextTitle), text_of(panel.TextDifficult) end)   -- gold / EXP screen
+    local id, title = screen_id(panel), nil
+    pcall(function() title = text_of(panel.TextTitle) end)
     if not title or title == "" then
-        title, diff = nil, nil
+        title = nil
         local lib = StaticFindObject("/Script/UMG.Default__UserObjectListEntryLibrary")
-        local iname = nil
-        pcall(function() iname = panel.DungeonList:BP_GetSelectedItem():GetFullName() end)
         pcall(function()
             local list = panel.DungeonList:GetDisplayedEntryWidgets()
             if type(list) ~= "table" then return end
@@ -277,71 +242,13 @@ local function dungeon_key(panel)
                 local e = (type(w) == "userdata" and w.get) and w:get() or w
                 local sel = false
                 pcall(function() sel = lib:IsListItemSelected(e) end)
-                if not sel and iname then pcall(function() sel = lib:GetListItemObject(e):GetFullName() == iname end) end
                 if sel then title = text_of(e.DungeonTitle) end
             end
         end)
-        local i = selected_tab(panel)
-        if i then diff = DIFFICULTY_NAMES[i] or ("Difficulty " .. i) end
     end
-    if not title or title == "" then return nil end
-    local clean = function(s) return (s or "?"):gsub("[\t\r\n]", " "):gsub("^%s+", ""):gsub("%s+$", "") end
-    return "Dungeon | " .. clean(title) .. " | " .. clean(diff)
-end
-
--- What the dungeon screen offers, to find where it keeps the selected dungeon (logged when the key cannot be read).
-local function dungeon_debug(panel, say)
-    say = say or log
-    local lib = StaticFindObject("/Script/UMG.Default__UserObjectListEntryLibrary")
-    say("dungeon screen: " .. tostring(panel:GetFullName()))
-    pcall(function() say("   description: " .. tostring(text_of(panel.DungeonDesc))) end)
-    local item = nil
-    local ok, err = pcall(function() item = panel.DungeonList:BP_GetSelectedItem() end)
-    say("   selected item: " .. (ok and (valid(item) and item:GetFullName() or "none") or ("error " .. tostring(err))))
-    ok, err = pcall(function() say("   entry for it: " .. tostring(panel.DungeonList:GetEntryWidgetFromItem(item):GetFullName())) end)
-    if not ok then say("   entry for it: error " .. tostring(err)) end
-    ok, err = pcall(function()
-        local n = 0
-        local list = panel.DungeonList:GetDisplayedEntryWidgets()
-        say("   entries come back as " .. type(list))
-        for i, w in ipairs(list) do
-            local e = (type(w) == "userdata" and w.get) and w:get() or w
-            n = n + 1
-            local sel, obj = "?", "?"
-            pcall(function() sel = tostring(lib:IsListItemSelected(e)) end)
-            pcall(function() obj = lib:GetListItemObject(e):GetFullName() end)
-            say(string.format("   entry %d: %s '%s' selected %s item %s", i, e:GetFName():ToString(), tostring(text_of(e.DungeonTitle)), sel, obj))
-        end
-        say("   " .. n .. " entries shown")
-    end)
-    if not ok then say("   entries: error " .. tostring(err)) end
-    ok, err = pcall(function()
-        panel.listCanvasBoxDiffText:ForEach(function(i, t)
-            local w = t:get()
-            local v, pv = "?", "?"
-            pcall(function() v = tostring(w:IsVisible()) .. "/" .. tostring(w:GetVisibility()) .. "/" .. string.format("%.2f", w:GetRenderOpacity()) end)
-            pcall(function() pv = tostring(w:GetParent():IsVisible()) end)
-            say(string.format("   difficulty %d: '%s' visible %s, parent %s", i, tostring(text_of(w)), v, pv))
-        end)
-        say("   selected tab: " .. tostring(selected_tab(panel)))
-        local decos = {}
-        pcall(function() panel.listCanvasBoxDiffDeco:ForEach(function(i, d) decos[i] = d:get() end) end)
-        panel.listCanvasBoxDifficult:ForEach(function(i, tab)
-            local t = tab:get()
-            local parts = {}
-            pcall(function() parts[#parts + 1] = "checked " .. tostring(t.DifficultTab:IsChecked()) end)
-            pcall(function() parts[#parts + 1] = "state " .. tostring(t.DifficultTab:GetCheckedState()) end)
-            pcall(function() parts[#parts + 1] = "make " .. tostring(t.DifficultTab.bMakeChecked) end)
-            pcall(function() parts[#parts + 1] = "index " .. tostring(t.DifficultTab.ToggleIndex) .. "/" .. tostring(t.CheckboxToggleIndex) end)
-            pcall(function() parts[#parts + 1] = "select img " .. tostring(t.DiffLock01_Select:GetVisibility()) end)
-            pcall(function() parts[#parts + 1] = "lock " .. tostring(t.LockOverlay:GetVisibility()) end)
-            pcall(function() parts[#parts + 1] = "deco " .. tostring(decos[i]:GetVisibility()) end)
-            pcall(function() local sc = t.DifficultTab.RenderTransform.Scale; parts[#parts + 1] = string.format("scale %.2f", sc.X) end)
-            say(string.format("   difficulty tab %d: %s", i, table.concat(parts, ", ")))
-        end)
-        say("   remembered tab: " .. tostring(dungeon_diff[panel:GetFullName()]))
-    end)
-    if not ok then say("   difficulties: error " .. tostring(err)) end
+    if not id then return nil end
+    if not title or title == "" then title = "#" .. id end   -- the name is only for messages
+    return "Dungeon | " .. clean(title) .. " | " .. difficulty(id)
 end
 
 local function status_text(key)
@@ -464,7 +371,6 @@ end
 local function identify(r, tries)
     if run ~= r or r.boss then return end
     if r.kind == "Dungeon" then
-        pcall(hook_dungeon_functions)
         log(string.format("run: %s, %s", label(r.key), r.armed and "Auto Clear" or "played by hand"))
         if not r.armed then return end
         if not r.key or (data.clears[r.key] or 0) < CONFIG.CLEARS_TO_UNLOCK then return stop("this dungeon is not unlocked") end
@@ -486,7 +392,6 @@ local function identify(r, tries)
         return
     end
     r.boss = boss
-    pcall(hook_dungeon_functions)
     log(string.format("run: %s, boss %s (uid %s), %s", label(r.key), boss.name, tostring(boss.uid),
         r.armed and "Auto Clear" or "played by hand"))
     if not r.armed then return end
@@ -498,34 +403,28 @@ local function identify(r, tries)
     end)
 end
 
-local function on_victory()
+-- A run the player played (or PLAY_RUNS won) ended. The native part reports the game's result message with the
+-- dungeon id and start type the game used. Solo starts (types 3 and 4) that end in a win count.
+function ACN_OnRunEnd(id, start_type, ret, region, end_type)
+    log(string.format("run ended: dungeon id %d, start type %d, result %d, end type %d (region %d)", id, start_type, ret, end_type, region))
+    if ret ~= 0 or end_type ~= CONFIG.WIN_END_TYPE or id <= 0 then return end
     local r = run
-    if not r or r.victory then return end
-    r.victory = true
-    if not r.key then return log("victory in a run not started from a Hunt / Raid / dungeon screen: not counted") end
-    if r.auto then
+    if r then r.victory = true end
+    if r and r.auto then
         table.insert(data.auto, os.time())
         save_data()
         log(string.format("auto-won %s (%d left this hour)", label(r.key), budget()))
-        schedule_retry(r)
+        return schedule_retry(r)
+    end
+    if start_type ~= 3 and start_type ~= 4 then return log("not a solo run: not counted") end
+    local k = "#" .. id
+    data.types[k] = start_type
+    data.clears[k] = (data.clears[k] or 0) + 1
+    save_data()
+    if data.clears[k] == CONFIG.CLEARS_TO_UNLOCK then
+        notice(label(k) .. ": won " .. data.clears[k] .. " times, Auto Clear unlocked!")
     else
-        -- the native part saw the game start this run: count it under the dungeon id the game used
-        local k = r.key
-        if ACN_LastStart then
-            local ok, id, typ = pcall(ACN_LastStart)
-            if ok and id and id > 0 then
-                k = canon(data.names[r.key] or r.key, id, true)
-                if k ~= r.key then log(string.format("%s: dungeon id %d", label(k), id)) end
-                if typ and typ > 0 then data.types[k] = typ end
-            end
-        end
-        data.clears[k] = (data.clears[k] or 0) + 1
-        save_data()
-        if data.clears[k] == CONFIG.CLEARS_TO_UNLOCK then
-            notice(label(k) .. ": won " .. data.clears[k] .. " times, Auto Clear unlocked!")
-        else
-            notice(status_text(k))
-        end
+        notice(status_text(k))
     end
 end
 
@@ -536,21 +435,6 @@ local function hook(path, fn)
     local ok = pcall(function() RegisterHook(path, fn) end)
     if ok then hooked[path] = true end
     return ok
-end
-
--- The win: the result screen's victory effect, one fixed name for every Hunt and Raid. (Each boss's own win trigger
--- fires too, but finding those meant scanning every object in the game, which froze it for a moment.) A Blueprint
--- function can only be hooked once its class is loaded, so this is retried each run until it takes.
-local VICTORY = "/Game/UI/Popup/DPopupDungeonResult.DPopupDungeonResult_C:Fx_UI_Result_Victory01_Event"
-hook_dungeon_functions = function()
-    if hooked[VICTORY] then return end
-    -- load the result screen's class (cheap, once) so its victory event exists before the first win
-    pcall(function()
-        if not valid(StaticFindObject("/Game/UI/Popup/DPopupDungeonResult.DPopupDungeonResult_C")) then
-            LoadAsset("/Game/UI/Popup/DPopupDungeonResult.DPopupDungeonResult_C")
-        end
-    end)
-    if hook(VICTORY, function() on_victory() end) then log("victory hook ready") end
 end
 
 local function panel_kind(panel)
@@ -582,23 +466,11 @@ for _, path in ipairs({ "/Script/DSClient.DPopupDungeonResult:OnReleasedRetryBut
     end)
 end
 hook("/Script/DSClient.DPanelBossBase:OnReleasedMultiPlayButton", function() pending = nil; arm_next = false end)
--- The dungeon screen's difficulty tabs: remember which one was last checked, per screen.
+-- The dungeon screen's difficulty tabs: refresh the label at once.
 hook("/Script/DSClient.DCheckBox:CheckStateChanged", function(ctx, checked)
     pcall(function()
-        if not checked:get() then return end
-        local name = ctx:get():GetFullName()
-        if not string.find(name, "DifficultTab", 1, true) then return end
-        for _, holder in ipairs(FindAllOf("DPanelDungeon_C") or {}) do
-            pcall(function()
-                if not (valid(holder) and on_screen(holder)) then return end
-                holder.listCanvasBoxDifficult:ForEach(function(i, t)
-                    if t:get().DifficultTab:GetFullName() == name then
-                        dungeon_diff[holder:GetFullName()] = i
-                        log("difficulty tab " .. i .. " selected")
-                        if ACN_OnSelectionChanged then ACN_OnSelectionChanged() end
-                    end
-                end)
-            end)
+        if checked:get() and string.find(ctx:get():GetFName():ToString(), "DifficultTab", 1, true) and ACN_OnSelectionChanged then
+            ACN_OnSelectionChanged()
         end
     end)
 end)
@@ -700,21 +572,6 @@ local function describe(w)
     return s
 end
 
--- Log where the layer's buttons sit, to place ours (console: autoclear ui).
-local function log_layout(layer, say)
-    say = say or log
-    for _, name in ipairs({ "ButtonLeft", "ButtonRight" }) do
-        pcall(function()
-            local b = layer[name]
-            say(name .. ": " .. describe(b) .. " text '" .. tostring(text_of(b.ContentText)) .. "' / '" .. tostring(text_of(b.OnlyText)) .. "'")
-            local p, depth = b:GetParent(), 0
-            while p and p:IsValid() and depth < 4 do
-                say("   in " .. describe(p)); p = p:GetParent(); depth = depth + 1
-            end
-        end)
-    end
-end
-
 -- A vertical-box slot's layout, to put a widget back the way it was.
 local function vslot_copy(slot)
     local t = {}
@@ -740,22 +597,7 @@ end
 -- The Solo Mode button sits alone in a SizeBox (SizeBox_2), inside a column (VerticalBox_55) of the lobby's button
 -- row. Ours goes in that column, above it, in a SizeBox of the same size. Widgets cannot be inserted at an index, so
 -- Solo Mode's box (and anything after it) is taken out, ours added, and they are put back with their old layout.
--- How the Solo button's key icon is drawn (which switcher page, which image), to draw ours the same way.
-function log_key_icon(ref, say)
-    say = say or log
-    pcall(function()
-        local k = ref.DUWGKey
-        say(string.format("Solo key icon: visible %s, action %s, switcher page %s", tostring(k:IsVisible()),
-            tostring(k.ActionInputType), tostring(k.KeySwitcher:GetActiveWidgetIndex())))
-        for _, f in ipairs({ "MainPad_Horizon", "MainKey_Horizon", "MainPad_Vertical" }) do
-            pcall(function()
-                local res = k[f].Brush.ResourceObject
-                say("   " .. f .. ": " .. (valid(res) and res:GetFullName() or "none"))
-            end)
-        end
-        pcall(function() say("   image table: " .. k.RichImageTable:GetFullName()) end)
-    end)
-end
+
 
 local function wclass(w) local n = "?"; pcall(function() n = w:GetClass():GetFName():ToString() end); return n end
 
@@ -821,7 +663,6 @@ end
 -- Draw the controller key on our button the way the Solo button draws its own: same visibility and switcher page
 -- (2 = controller), with the L3 sprite. The game only fills the icon for buttons tied to one of its UI actions.
 local pad_sprite = nil
-local icon_scale = nil   -- set by  autoclear iconscale <n>, overrides PAD_ICON_SCALE until reload
 
 local function cname(w) local n = "?"; pcall(function() n = w:GetClass():GetFName():ToString() end); return n end
 
@@ -910,7 +751,7 @@ local function sync_icon(entry)
                     ok_[f]:SetBrush(tk[f].Brush)
                     ok_[f]:SetBrushResourceObject(pad_sprite)
                     ok_[f]:SetColorAndOpacity(tk[f].ColorAndOpacity)
-                    local sc = icon_scale or CONFIG.PAD_ICON_SCALE
+                    local sc = CONFIG.PAD_ICON_SCALE
                     ok_[f]:SetRenderScale({ X = sc, Y = sc })
                     ok_[f]:SetRenderTranslation({ X = 0, Y = CONFIG.PAD_ICON_OFFSET_Y })   -- the sprite's art sits high
                     if f == "MainPad_Horizon" then
@@ -932,60 +773,6 @@ local function sync_icon(entry)
     end
 end
 
--- Give our button's box the size the reference button actually has on screen (the layout's own numbers can differ
--- from what it ends up drawn at). Checked until it matches, then left alone.
-local function match_size(entry)
-    if entry.size_ok then return end
-    if not entry.size_started then entry.size_started = true; log("button size check started") end
-    local lib = StaticFindObject("/Script/UMG.Default__SlateBlueprintLibrary")
-    if not valid(lib) then pcall(function() lib = StaticFindObject("/Script/UMG.SlateBlueprintLibrary"):GetCDO() end) end
-    local box = entry.widget:GetParent()
-    if not (valid(box) and wclass(box) == "SizeBox") then
-        entry.size_ok = true
-        return log("button size check skipped: holder " .. (valid(box) and wclass(box) or "none"))
-    end
-    -- drawn size if the layout library is there, else the size the widget asks for
-    local measure = valid(lib) and function(w) return lib:GetLocalSize(w:GetCachedGeometry()) end
-                                or function(w) return w:GetDesiredSize() end
-    if not entry.size_how then entry.size_how = true; log("button size check: using " .. (valid(lib) and "drawn size" or "desired size")) end
-    local want = measure(entry.ref)
-    local have = measure(entry.widget)
-    if want.X < 1 or want.Y < 1 or have.X < 1 then                  -- not laid out yet
-        entry.size_waits = (entry.size_waits or 0) + 1
-        if entry.size_waits == 6 then log(string.format("button size check: still 0 (game %.0fx%.0f, ours %.0fx%.0f)", want.X, want.Y, have.X, have.Y)) end
-        return
-    end
-    if not entry.size_logged then
-        entry.size_logged = true
-        local function info(w)
-            local t = string.format("%.0fx%.0f", measure(w).X, measure(w).Y)
-            pcall(function() local r = w.RenderTransform; t = t .. string.format(" scale %.3f,%.3f shift %.1f,%.1f", r.Scale.X, r.Scale.Y, r.Translation.X, r.Translation.Y) end)
-            pcall(function() local p = w.Slot.Padding; t = t .. string.format(" pad %.0f/%.0f/%.0f/%.0f", p.Left, p.Top, p.Right, p.Bottom) end)
-            pcall(function() t = t .. " in " .. wclass(w:GetParent()) .. " " .. string.format("%.0fx%.0f", w:GetParent().WidthOverride, w:GetParent().HeightOverride) end)
-            for _, f in ipairs({ "SizeBox", "DButton" }) do
-                pcall(function()
-                    local c = w[f]; local r = c.RenderTransform
-                    t = t .. string.format(" | %s %.0fx%.0f scale %.3f", f, measure(c).X, measure(c).Y, r.Scale.Y)
-                end)
-            end
-            return t
-        end
-        log("game's button: " .. info(entry.ref))
-        log("our button:    " .. info(entry.widget))
-    end
-    if math.abs(want.X - have.X) < 1 and math.abs(want.Y - have.Y) < 1 then
-        entry.size_ok = true
-        return log(string.format("button size check: both %.0fx%.0f", want.X, want.Y))
-    end
-    box:SetWidthOverride(want.X)
-    box:SetHeightOverride(want.Y)
-    entry.size_tries = (entry.size_tries or 0) + 1
-    log(string.format("button size %.0fx%.0f -> %.0fx%.0f (as the game's button)", have.X, have.Y, want.X, want.Y))
-    if entry.size_tries >= 3 then entry.size_ok = true end
-end
-
--- Auto Clear buttons already in the screen's layout (the screen survives being hidden, e.g. while picking a team,
--- and we drop our references meanwhile): keep the first, remove any extras, and return it to reuse.
 local function find_existing(ref)
     local holder, column = slot_of(ref)
     local found, i = nil, 0
@@ -1022,9 +809,8 @@ local SCREENS = {
     { cls = "DPanelDungeon_C", kind = "Dungeon", layer = function(p) return p end,
       ref = function(p) return p.DButton_Start end, key = dungeon_key,
       start = function(p) p:OnReleaseStartButton() end },
-    { cls = "DPanelDungeonAbility_C", kind = "Dungeon", layer = function(p) return p end,
-      ref = function(p) return p.BtnStart end, key = dungeon_key,
-      start = function(p) p:OnReleaseStartButton() end },
+    -- Trait dungeons (DPanelDungeonAbility_C, its button BtnStart) need the native part to read their screen's
+    -- dungeon id first.
 }
 
 local function ensure_button(panel, screen)
@@ -1053,16 +839,9 @@ local function ensure_button(panel, screen)
         local wbl = StaticFindObject("/Script/UMG.Default__WidgetBlueprintLibrary")
         local w = wbl:Create(pc, ref:GetClass(), pc)
         if not valid(w) then return log("could not create the button") end
-        pcall(function() w.ButtonActionInputType = CONFIG.PAD_ACTION end)
         local ok, where = pcall(place, w, ref, layer.WidgetTree)
         if not ok then return log("could not place the button: " .. tostring(where)) end
         log("button added to " .. kind .. " screen (" .. tostring(where) .. ")")
-        log_key_icon(ref)
-        if kind == "Dungeon" then
-            local k = screen.key(panel)
-            log("dungeon screen shows: " .. tostring(k))
-            if not k then pcall(dungeon_debug, panel) end
-        end
         entry = { widget = w, panel = panel, kind = kind, ref = ref, screen = screen }
         buttons[lname] = entry
     end
@@ -1123,50 +902,11 @@ local function skip_target(entry, key)
     return id, t
 end
 
--- The game's own "items received" popup (DENM_PopupPanelType 23 = ItemNotice, widget DPopupItemNotice), filled by
--- the native part with the items the skipped run gave. (Type 22, ItemReward, has no widget in this game.)
-local REWARD_POPUP = 23
-local function find_reward_popup()
-    local popup = nil
-    for _, cls in ipairs({ "DPopupItemNotice_C", "DPopupItemNotice" }) do
-        for _, obj in ipairs(FindAllOf(cls) or {}) do
-            pcall(function() if valid(obj) and obj:IsVisible() then popup = obj end end)
-        end
-        if popup then break end
-    end
-    return popup
-end
-
--- The game creates the popup a frame or two after it is asked to, so look for it a few times and fill it once found.
+-- The game's own "items received" popup with the skipped run's rewards, opened and filled by the native part.
 local function show_reward_popup(key, left)
-    if not ACN_ShowRewards then return false end
-    local ok, err = pcall(function()
-        StaticFindObject("/Script/DS.Default__DCustomUtil"):OpenNoticeString("Auto Clear", REWARD_POPUP)
-    end)
-    if not ok then log("could not open the reward popup: " .. tostring(err)); return false end
-    local text = string.format("%s cleared (%d charges left)", title(key), left)
-    local done = false
-    local function try(final)
-        if done or loading then return end
-        local popup = find_reward_popup()
-        if not popup then
-            if final then
-                done = true
-                log("the reward popup did not appear")
-                notice("Auto Clear: " .. text .. ". Rewards added.")
-            end
-            return
-        end
-        done = true
-        local shown, err2 = false, nil
-        local ok2 = pcall(function() shown = ACN_ShowRewards(popup:GetAddress(), "Auto Clear", text) end)
-        log("reward popup " .. ((ok2 and shown) and "filled" or ("could not be filled " .. tostring(err2))))
-    end
-    try(false)
-    for i, ms in ipairs({ 16, 50, 100, 200, 400, 700 }) do
-        ExecuteInGameThreadWithDelay(ms, function() try(i == 6) end)
-    end
-    return true
+    local ok, shown = pcall(ACN_OpenRewards, "Auto Clear", string.format("%s cleared (%d charges left)", title(key), left))
+    log("reward popup " .. ((ok and shown) and "shown" or ("could not be shown " .. tostring(shown))))
+    return ok and shown
 end
 
 local SKIP_STEPS = { [1] = "entering", [2] = "loading", [3] = "completing", [-1] = "starting" }
@@ -1246,112 +986,34 @@ local function dialog_text(key, entry)
     return table.concat(lines, "\n"), left, false
 end
 
-local function ftext(s) return FText(s) end
-
-local DIALOG_CLASSES = { "DPublicPopup_DefVertical_C" }   -- the widget the game uses for popup type 48
--- The dialogs of that kind on screen right now.
-local function find_dialog_popups()
-    local list = {}
-    for _, cls in ipairs(DIALOG_CLASSES) do
-        for _, obj in ipairs(FindAllOf(cls) or {}) do
-            local hit = false
-            pcall(function() hit = valid(obj) and obj:IsVisible() end)
-            if hit then list[#list + 1] = obj end
-        end
-    end
-    return list
-end
-
-local function fill_popup(p, text, label)
-    pcall(function() p.TitleText:SetText(ftext("Auto Clear")) end)
-    pcall(function() p.DescriptionText:SetText(ftext(text)) end)
-    pcall(function() if text_of(p.Button_Confirm.OnlyText) ~= label then set_label(p.Button_Confirm, label) end end)
-    pcall(function() if text_of(p.Button_Cancel.OnlyText) ~= "Cancel" then set_label(p.Button_Cancel, "Cancel") end end)
-    pcall(function() local v = p.Button_Cancel:GetVisibility(); if v == 1 or v == 2 then p.Button_Cancel:SetVisibility(4) end end)
-    pcall(function() if p.CheckBoxPanel:GetVisibility() ~= 1 then p.CheckBoxPanel:SetVisibility(1) end end)
-end
-
--- Our text on our dialog, if the game has changed it; false once the dialog is gone. Only ever touches the one
--- dialog found when it opened: touching a dialog the game is tearing down crashes the game.
+-- Our dialog's text, refreshed (its timers tick once a second); false once the dialog is gone. The native part
+-- holds the dialog and only gets text that changed.
 local function dialog_refresh(d)
-    if d.addr then
-        -- native dialog: the DLL holds it; only send text that changed (its timers tick once a second)
-        local text, left, locked = dialog_text(d.key, d.entry)
-        d.locked = locked
-        local label = (left > 0 and not locked) and "Start" or "OK"
-        if text == d.text and label == d.label then
-            return ACN_DialogOpen()
-        end
-        d.text, d.label = text, label
-        return ACN_UpdateDialog(text, label)
-    end
-    local p = d.popup
-    local alive = false
-    pcall(function() alive = valid(p) and p:IsVisible() end)
-    if not alive then return false end
     local text, left, locked = dialog_text(d.key, d.entry)
     d.locked = locked
     local label = (left > 0 and not locked) and "Start" or "OK"
-    local shown, button = text_of(p.DescriptionText), nil
-    pcall(function() button = text_of(p.Button_Confirm.OnlyText) end)
-    if shown ~= text or button ~= label then fill_popup(p, text, label) end
-    return true
+    if text == d.text and label == d.label then return ACN_DialogOpen() end
+    d.text, d.label = text, label
+    return ACN_UpdateDialog(text, label)
 end
 
 local function open_dialog(entry, key)
     log(string.format("dialog for %s (%s)", label(key), key))
     local text, left, locked = dialog_text(key, entry)
-    local function fallback(why)
-        log(why)
-        if locked then return notice("AutoClear: " .. text:gsub("\n+", " ")) end
-        start_run(entry)
+    local label = (left > 0 and not locked) and "Start" or "OK"
+    local ok, addr = pcall(ACN_OpenDialog, "Auto Clear", text, label, "Cancel")
+    if ok and addr and addr ~= 0 then
+        dialog = { addr = addr, entry = entry, key = key, text = text, label = label, locked = locked }
+        return log("dialog opened")
     end
-    -- With the native part the game's own setup fills the dialog as it opens: nothing to find, retry or overwrite.
-    if ACN_OpenDialog then
-        local label = (left > 0 and not locked) and "Start" or "OK"
-        local ok, addr = pcall(ACN_OpenDialog, "Auto Clear", text, label, "Cancel")
-        if ok and addr and addr ~= 0 then
-            dialog = { addr = addr, entry = entry, key = key, text = text, label = label, locked = locked }
-            return log("dialog opened")
-        end
-        log("native dialog did not open (" .. tostring(addr) .. "), using the Lua one")
-    end
-    -- one at a time: while a dialog is still on screen (or closing), ignore the button
-    if #find_dialog_popups() > 0 then return log("a dialog is still on screen") end
-    local ok, err = pcall(function()
-        StaticFindObject("/Script/DS.Default__DCustomUtil"):OpenNoticeString(text, CONFIG.DIALOG_POPUP)
-    end)
-    if not ok then return fallback("could not open the dialog (" .. tostring(err) .. ")") end
-    -- Fill it in the same frame it opens, so its own placeholder text is never drawn; then check a few more times
-    -- while it opens, in case the game sets its text again.
-    local p = find_dialog_popups()[1]
-    if not p then return fallback("the dialog did not appear") end
-    local d = { popup = p, name = p:GetFullName(), entry = entry, key = key }
-    dialog = d
-    dialog_refresh(d)
-    log("dialog opened")
-    for _, ms in ipairs({ 30, 100, 250, 500 }) do
-        ExecuteInGameThreadWithDelay(ms, function()
-            ExecuteInGameThread(function()
-                if dialog ~= d or loading then return end
-                if not dialog_refresh(d) then dialog = nil end
-            end)
-        end)
-    end
+    -- 0: the previous dialog is still closing, or the game's popup code was not found (see the native status line)
+    log("dialog did not open (" .. tostring(addr) .. ")")
 end
 
--- A plain message in the same dialog (OK closes it), for feedback the small notice would not show on every screen.
+-- A plain message in the same dialog (OK closes it).
 local function open_message(text)
-    if ACN_OpenDialog then
-        local ok, addr = pcall(ACN_OpenDialog, "Auto Clear", text, "OK", "")
-        if ok and addr and addr ~= 0 then return end
-    end
-    if #find_dialog_popups() > 0 then return end
-    local ok = pcall(function() StaticFindObject("/Script/DS.Default__DCustomUtil"):OpenNoticeString(text, CONFIG.DIALOG_POPUP) end)
-    local p = ok and find_dialog_popups()[1] or nil
-    if not p then return notice(text) end
-    fill_popup(p, text, "OK")
-    pcall(function() p.Button_Cancel:SetVisibility(1) end)
+    local ok, addr = pcall(ACN_OpenDialog, "Auto Clear", text, "OK", "")
+    if not (ok and addr and addr ~= 0) then notice(text) end
 end
 
 local function dialog_tick()
@@ -1361,18 +1023,10 @@ local function dialog_tick()
 end
 
 local function dialog_is(ctx)
-    local d = dialog
+    local d, addr = dialog, nil
     if not d then return nil end
-    if d.addr then
-        local addr = nil
-        pcall(function() addr = ctx:get():GetAddress() end)
-        if addr == d.addr then return d end
-        return nil
-    end
-    local name = nil
-    pcall(function() name = ctx:get():GetFullName() end)
-    if name == d.name then return d end
-    return nil
+    pcall(function() addr = ctx:get():GetAddress() end)
+    return addr == d.addr and d or nil
 end
 
 for _, f in ipairs({ "OnReleasedOkButton" }) do
@@ -1417,19 +1071,11 @@ local function on_button(entry, source)
     local key = entry.screen.key(entry.panel)
     if key then key = canon(key, screen_id(entry.panel)) end
     if not key then
-        if entry.kind == "Dungeon" then pcall(dungeon_debug, entry.panel) end
         local what = entry.kind == "Dungeon" and "dungeon" or "boss"
         log("could not read which " .. what .. " is selected")
         return open_message("Auto Clear could not read which " .. what .. " is selected.\n\nSelect one in the list and try again.")
     end
-    local n = data.clears[key] or 0
-    if CONFIG.USE_DIALOG then return open_dialog(entry, key) end
-    if n < CONFIG.CLEARS_TO_UNLOCK then
-        return notice(string.format("%s: win it %d more time(s) yourself to unlock Auto Clear.", label(key), CONFIG.CLEARS_TO_UNLOCK - n))
-    end
-    local left, wait = budget()
-    if left <= 0 then return notice("AutoClear: hourly cap reached, next auto-clear in " .. minutes(wait) .. " min.") end
-    start_run(entry)
+    open_dialog(entry, key)
 end
 
 hook("/Script/DSClient.DButtonCommon:OnButtonReleased", function(ctx)
@@ -1517,10 +1163,6 @@ local function sweep()
                     local e = ensure_button(panel, sc)
                     if e then
                         e.seen = os.clock(); found = e
-                        if CONFIG.MATCH_SIZE and not e.size_ok then
-                            local ok, err = pcall(match_size, e)
-                            if not ok then e.size_ok = true; log("button size check failed: " .. tostring(err)) end
-                        end
                     end
                 end
             end)
@@ -1617,59 +1259,6 @@ RegisterConsoleCommandHandler("autoclear", function(full, params, ar)
         table.sort(keys)
         for _, k in ipairs(keys) do say(string.format("%3d  %s  (%s)", data.clears[k], label(k), k)) end
         say(#keys .. " bosses; " .. CONFIG.CLEARS_TO_UNLOCK .. " wins unlock Auto Clear")
-    elseif cmd == "pad" and tonumber(params[2]) then
-        CONFIG.PAD_ACTION = tonumber(params[2])
-        for _, entry in pairs(buttons) do
-            pcall(function()
-                local w = entry.widget
-                local parent = w:GetParent()
-                if parent and parent:GetClass():GetFName():ToString() == "SizeBox" then parent:RemoveFromParent() else w:RemoveFromParent() end
-            end)
-        end
-        buttons = {}
-        say("controller action set to " .. CONFIG.PAD_ACTION .. "; the button is rebuilt (close and reopen the screen if it does not show)")
-    elseif cmd == "iconscale" and tonumber(params[2]) then
-        icon_scale = tonumber(params[2])
-        for _, entry in pairs(buttons) do entry.sized = false end
-        say("L3 icon scale " .. icon_scale .. " (put it in PAD_ICON_SCALE to keep it)")
-    elseif cmd == "binds" then
-        -- the game's controller bindings: action -> keys (EActionInputType -> EButtonKeyType)
-        for _, h in ipairs(FindAllOf("DsClientInputHandler") or {}) do
-            pcall(function()
-                if not valid(h) then return end
-                h.GamepadBinds:ForEach(function(k, v)
-                    local b = v:get()
-                    say(string.format("action %s: %s %s / %s %s", tostring(k:get()), tostring(b.Bind1_Key1), tostring(b.Bind1_Key2),
-                        tostring(b.Bind2_Key1), tostring(b.Bind2_Key2)))
-                end)
-            end)
-        end
-        local down = "?"
-        pcall(function() down = tostring(FindFirstOf("PlayerController"):IsInputKeyDown({ KeyName = FName(CONFIG.PAD_KEY) })) end)
-        say(CONFIG.PAD_KEY .. " held now: " .. down)
-    elseif cmd == "icons" and params[2] then
-        -- loaded images whose name contains <text>, to find the controller icon for the button
-        local q, n = string.lower(params[2]), 0
-        ForEachUObject(function(obj)
-            if n >= 60 then return end
-            local ok, full = pcall(function() return obj:GetFullName() end)
-            if not ok or not full then return end
-            local kind = full:match("^(%S+)")
-            if kind ~= "Texture2D" and kind ~= "PaperSprite" and kind ~= "SlateBrushAsset" then return end
-            if string.find(string.lower(full), q, 1, true) then n = n + 1; say(full) end
-        end)
-        say(n .. " images match " .. params[2])
-    elseif cmd == "keyicon" then
-        for _, entry in pairs(buttons) do pcall(function() log_key_icon(entry.ref, say) end) end
-    elseif cmd == "ui" then
-        for _, entry in pairs(buttons) do
-            pcall(function()
-                if entry.kind ~= "Dungeon" then return log_layout(entry.panel.LayerLobby, say) end
-                local w, depth = entry.ref, 0
-                say("start button: " .. describe(w))
-                while depth < 4 do w = w:GetParent(); if not valid(w) then break end; say("   in " .. describe(w)); depth = depth + 1 end
-            end)
-        end
     else
         say(status_text(run and run.key or (pending and pending.key)))
     end
@@ -1679,7 +1268,6 @@ end)
 load_data()
 log(string.format("loaded: %d wins unlock Auto Clear, %d auto-clears an hour; F6 stops, F7 status",
     CONFIG.CLEARS_TO_UNLOCK, CONFIG.MAX_AUTO_PER_HOUR))
-ExecuteInGameThread(function() pcall(hook_dungeon_functions) end)
 -- The native part registers its functions just after this script has run.
 ExecuteInGameThreadWithDelay(1500, function()
     if ACN_Status then
