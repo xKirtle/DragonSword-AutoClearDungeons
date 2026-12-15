@@ -39,6 +39,8 @@ Each boss or dungeon needs one manual win after installing it, so the mod learns
 - [ ] Raids: unlock and Auto Clear a Raid, played and skipped
 - [ ] Dungeons: skip a dungeon run
 - [ ] After a skip: teleporting, starting a normal run and quest progress still work
+- [ ] Set `SKIP_RUN = false` as the shipped default (played runs stay the default; skipping is opt-in, since it
+      breaks with game updates). It is on only for testing.
 
 ## Install
 
