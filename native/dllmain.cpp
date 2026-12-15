@@ -63,6 +63,11 @@ namespace
     // Reads its arguments and frees none of them.
     constexpr Pattern P_SetItemNotice{"SetItemNotice",
             "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 18 55 41 54 41 55 41 56 41 57 48 8D 6C 24 80 48 81 EC 80 01 00 00 4C 8B"};
+    // The popup manager's open: (manager, popup type, priority, force, TFunction* on-open) -> the popup widget.
+    constexpr Pattern P_OpenPopup{"OpenPopup", "4C 8B DC 53 57 48 81 EC 98 00 00 00 49 89 6B E8 33 FF 48 8B"};
+    // DPopupPublicMultiPurpose's setup: (popup, mode, title string id or 0, FString* text, confirm label id,
+    // cancel label id). Mode 2 shows Confirm and Cancel, others Confirm only. Frees the text's buffer.
+    constexpr Pattern P_SetupPopup{"SetupPopup", "48 8B C4 48 81 EC 88 00 00 00 48 89 58 08 0F B6 DA 48 89 68"};
     constexpr Pattern P_OnTeleportRes{"OnTeleportRes", "48 8B C4 4C 89 40 18 48 89 48 08 55 48 8D 68 A1 48 81 EC E0"};
     // The game's sender for TELEPORT_COMPLETED_REQ (id 1241 = 0x4D9 at the end).
     constexpr Pattern P_SendTeleportCompleted{
@@ -164,6 +169,14 @@ namespace
     struct StringArg { const wchar_t* data; int32_t num; int32_t max; }; // FString
     using SetItemNoticeFn = void (*)(uintptr_t popup, StringArg* title, StringArg* text, ItemArray* items, uint8_t type);
     constexpr uint8_t ITEM_NOTICE_POPUP = 23; // DENM_PopupPanelType::ItemNotice
+    using OpenPopupFn = uintptr_t (*)(uintptr_t manager, uint8_t type, int32_t priority, uint8_t force, void* on_open);
+    using SetupPopupFn = void (*)(uintptr_t popup, uint8_t mode, uint64_t title_id, StringArg* text, uint32_t ok_id, uint32_t cancel_id);
+    constexpr uint8_t DIALOG_POPUP = 48;          // DENM_PopupPanelType::PublicMultiPurpose
+    constexpr int32_t LOCAL_PLAYER_POPUPS = 0x1070; // DsClientLocalPlayer -> its UI manager (popup manager at +0xA0)
+    constexpr uint32_t LABEL_CONFIRM = 100001, LABEL_CANCEL = 103; // the ids the game's own confirm dialogs pass
+    OpenPopupFn g_open_popup{};
+    SetupPopupFn g_setup_popup{};
+    RC::Unreal::FWeakObjectPtr g_dialog;          // our open dialog
 
     SoloEnterFn g_solo_enter{};
     LoadingDoneFn g_loading_done{};
@@ -391,6 +404,18 @@ namespace
             g_screen_status = buf;
         }
 
+        // Optional: our dialog through the game's own popup setup.
+        {
+            auto open = find_all(t, P_OpenPopup, 2);
+            auto setup = find_all(t, P_SetupPopup, 2);
+            if (open.size() == 1 && setup.size() == 1)
+            {
+                g_open_popup = reinterpret_cast<OpenPopupFn>(open[0]);
+                g_setup_popup = reinterpret_cast<SetupPopupFn>(setup[0]);
+            }
+            g_screen_status += (g_open_popup ? "; dialog ok" : "; dialog not found");
+        }
+
         // The holder global: every match must point at the same address.
         uintptr_t* holder = nullptr;
         for (auto hit : find_all(t, P_Holder))
@@ -473,6 +498,105 @@ namespace
         StringArg t{title.c_str(), static_cast<int32_t>(title.size() + 1), static_cast<int32_t>(title.size() + 1)};
         StringArg x{text.c_str(), static_cast<int32_t>(text.size() + 1), static_cast<int32_t>(text.size() + 1)};
         g_set_item_notice(popup, &t, &x, &items, ITEM_NOTICE_POPUP);
+        return true;
+    }
+
+    // ---------------------------------------------------------------- our dialog
+
+    auto read_ptr(uintptr_t addr) -> uintptr_t
+    {
+        __try { return *reinterpret_cast<uintptr_t*>(addr); }
+        __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
+    }
+
+    auto child(RC::Unreal::UObject* o, const wchar_t* name) -> RC::Unreal::UObject*
+    {
+        if (!o) return nullptr;
+        auto p = o->GetValuePtrByPropertyNameInChain<RC::Unreal::UObject*>(name);
+        return p ? *p : nullptr;
+    }
+
+    auto set_text(RC::Unreal::UObject* w, const std::wstring& s) -> void
+    {
+        using namespace RC::Unreal;
+        if (!w) return;
+        auto fn = w->GetFunctionByNameInChain(STR("SetText"));
+        if (!fn) return;
+        struct { FText InText; } params{FText(s.c_str())};
+        w->ProcessEvent(fn, &params);
+    }
+
+    auto set_visibility(RC::Unreal::UObject* w, uint8_t v) -> void
+    {
+        using namespace RC::Unreal;
+        static UFunction* fn = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, STR("/Script/UMG.Widget:SetVisibility"));
+        if (!fn || !w) return;
+        struct { uint8_t InVisibility; } params{v};
+        w->ProcessEvent(fn, &params);
+    }
+
+    auto is_visible(RC::Unreal::UObject* w) -> bool
+    {
+        using namespace RC::Unreal;
+        static UFunction* fn = UObjectGlobals::StaticFindObject<UFunction*>(nullptr, nullptr, STR("/Script/UMG.Widget:IsVisible"));
+        if (!fn || !w) return false;
+        struct { bool ReturnValue; } params{false};
+        w->ProcessEvent(fn, &params);
+        return params.ReturnValue;
+    }
+
+    auto set_label(RC::Unreal::UObject* button, const std::wstring& s) -> void
+    {
+        set_text(child(button, STR("ContentText")), s);
+        set_text(child(button, STR("OnlyText")), s);
+    }
+
+    // The dialog if it is still ours and on screen.
+    auto open_dialog_widget() -> RC::Unreal::UObject*
+    {
+        auto p = g_dialog.Get();
+        return p && is_visible(p) ? p : nullptr;
+    }
+
+    // Opens the game's dialog (popup type 48) and fills it through its own setup in the same call, so nothing else
+    // is ever drawn in it. cancel empty: OK only. Returns the popup, or 0.
+    auto open_dialog(const std::wstring& title, const std::wstring& text, const std::wstring& ok, const std::wstring& cancel) -> uintptr_t
+    {
+        using namespace RC::Unreal;
+        if (!g_open_popup || !g_setup_popup || open_dialog_widget()) return 0;
+        static UClass* cls = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, STR("/Script/DSClient.DPopupPublicMultiPurpose"));
+        auto player = UObjectGlobals::FindFirstOf(STR("DsClientLocalPlayer"));
+        if (!cls || !player) return 0;
+        auto manager = read_ptr(reinterpret_cast<uintptr_t>(player) + LOCAL_PLAYER_POPUPS);
+        if (!manager) return 0;
+        uint64_t no_callback[8]{};
+        auto popup = g_open_popup(manager, DIALOG_POPUP, 0, 0, no_callback);
+        auto obj = reinterpret_cast<UObject*>(popup);
+        if (!popup || !obj->IsA(cls)) return 0;
+
+        // The setup takes the text's buffer and frees it, so it gets one from the engine's allocator.
+        auto n = static_cast<int32_t>(text.size() + 1);
+        auto buf = static_cast<wchar_t*>(FMemory::Malloc(sizeof(wchar_t) * n));
+        memcpy(buf, text.c_str(), sizeof(wchar_t) * n);
+        StringArg arg{buf, n, n};
+        g_setup_popup(popup, cancel.empty() ? 1 : 2, 0, &arg, LABEL_CONFIRM, LABEL_CANCEL);
+
+        auto title_w = child(obj, STR("TitleText"));
+        set_text(title_w, title);
+        set_visibility(title_w, 4); // SelfHitTestInvisible: the setup hides it without a title id
+        set_label(child(obj, STR("Button_Confirm")), ok);
+        if (!cancel.empty()) set_label(child(obj, STR("Button_Cancel")), cancel);
+        g_dialog = obj;
+        return popup;
+    }
+
+    // New text for the open dialog (its timers tick); false once it is gone.
+    auto update_dialog(const std::wstring& text, const std::wstring& ok) -> bool
+    {
+        auto p = open_dialog_widget();
+        if (!p) return false;
+        set_text(child(p, STR("DescriptionText")), text);
+        set_label(child(p, STR("Button_Confirm")), ok);
         return true;
     }
 
@@ -658,6 +782,26 @@ class AutoClearNative : public CppUserModBase
             std::string title = l.is_string() ? std::string(l.get_string()) : std::string("Auto Clear");
             std::string text = l.is_string() ? std::string(l.get_string()) : std::string();
             l.set_bool(show_rewards(popup, widen(title), widen(text)));
+            return 1;
+        });
+        // ACN_OpenDialog(title, text, ok label, cancel label or "") -> popup address, or 0: the game's dialog, filled
+        // through its own setup as it opens.
+        lua.register_function("ACN_OpenDialog", [](const LuaMadeSimple::Lua& l) -> int {
+            std::string v[4];
+            for (auto& x : v) if (l.is_string()) x = std::string(l.get_string());
+            l.set_integer(static_cast<int64_t>(open_dialog(widen(v[0]), widen(v[1]), widen(v[2]), widen(v[3]))));
+            return 1;
+        });
+        // ACN_DialogOpen() -> bool: our dialog is still on screen.
+        lua.register_function("ACN_DialogOpen", [](const LuaMadeSimple::Lua& l) -> int {
+            l.set_bool(open_dialog_widget() != nullptr);
+            return 1;
+        });
+        // ACN_UpdateDialog(text, ok label) -> bool: false once our dialog is closed.
+        lua.register_function("ACN_UpdateDialog", [](const LuaMadeSimple::Lua& l) -> int {
+            std::string text = l.is_string() ? std::string(l.get_string()) : std::string();
+            std::string ok = l.is_string() ? std::string(l.get_string()) : std::string("OK");
+            l.set_bool(update_dialog(widen(text), widen(ok)));
             return 1;
         });
         lua.register_function("ACN_Skip", [](const LuaMadeSimple::Lua& l) -> int {

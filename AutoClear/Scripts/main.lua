@@ -72,6 +72,7 @@ local buttons = {}     -- lobby layer full name -> { widget, panel, kind }
 local loading = false  -- a map is loading: the UI must not be touched
 local active_entry = nil   -- the button on the Hunt / Raid screen open right now (set by the 500 ms sweep)
 local pad_down = false
+local closing = {}         -- address of a screen the game is closing -> true, until it is really gone
 local dialog = nil     -- the open Auto Clear dialog: { popup, name, entry, key }
 local hook_dungeon_functions
 
@@ -1272,6 +1273,17 @@ end
 -- Our text on our dialog, if the game has changed it; false once the dialog is gone. Only ever touches the one
 -- dialog found when it opened: touching a dialog the game is tearing down crashes the game.
 local function dialog_refresh(d)
+    if d.addr then
+        -- native dialog: the DLL holds it; only send text that changed (its timers tick once a second)
+        local text, left, locked = dialog_text(d.key, d.entry)
+        d.locked = locked
+        local label = (left > 0 and not locked) and "Start" or "OK"
+        if text == d.text and label == d.label then
+            return ACN_DialogOpen()
+        end
+        d.text, d.label = text, label
+        return ACN_UpdateDialog(text, label)
+    end
     local p = d.popup
     local alive = false
     pcall(function() alive = valid(p) and p:IsVisible() end)
@@ -1286,15 +1298,25 @@ local function dialog_refresh(d)
 end
 
 local function open_dialog(entry, key)
-    -- one at a time: while a dialog is still on screen (or closing), ignore the button
-    if #find_dialog_popups() > 0 then return log("a dialog is still on screen") end
     log(string.format("dialog for %s (%s)", label(key), key))
-    local text, _, locked = dialog_text(key, entry)
+    local text, left, locked = dialog_text(key, entry)
     local function fallback(why)
         log(why)
         if locked then return notice("AutoClear: " .. text:gsub("\n+", " ")) end
         start_run(entry)
     end
+    -- With the native part the game's own setup fills the dialog as it opens: nothing to find, retry or overwrite.
+    if ACN_OpenDialog then
+        local label = (left > 0 and not locked) and "Start" or "OK"
+        local ok, addr = pcall(ACN_OpenDialog, "Auto Clear", text, label, "Cancel")
+        if ok and addr and addr ~= 0 then
+            dialog = { addr = addr, entry = entry, key = key, text = text, label = label, locked = locked }
+            return log("dialog opened")
+        end
+        log("native dialog did not open (" .. tostring(addr) .. "), using the Lua one")
+    end
+    -- one at a time: while a dialog is still on screen (or closing), ignore the button
+    if #find_dialog_popups() > 0 then return log("a dialog is still on screen") end
     local ok, err = pcall(function()
         StaticFindObject("/Script/DS.Default__DCustomUtil"):OpenNoticeString(text, CONFIG.DIALOG_POPUP)
     end)
@@ -1319,6 +1341,10 @@ end
 
 -- A plain message in the same dialog (OK closes it), for feedback the small notice would not show on every screen.
 local function open_message(text)
+    if ACN_OpenDialog then
+        local ok, addr = pcall(ACN_OpenDialog, "Auto Clear", text, "OK", "")
+        if ok and addr and addr ~= 0 then return end
+    end
     if #find_dialog_popups() > 0 then return end
     local ok = pcall(function() StaticFindObject("/Script/DS.Default__DCustomUtil"):OpenNoticeString(text, CONFIG.DIALOG_POPUP) end)
     local p = ok and find_dialog_popups()[1] or nil
@@ -1336,6 +1362,12 @@ end
 local function dialog_is(ctx)
     local d = dialog
     if not d then return nil end
+    if d.addr then
+        local addr = nil
+        pcall(function() addr = ctx:get():GetAddress() end)
+        if addr == d.addr then return d end
+        return nil
+    end
     local name = nil
     pcall(function() name = ctx:get():GetFullName() end)
     if name == d.name then return d end
@@ -1351,7 +1383,7 @@ for _, f in ipairs({ "OnReleasedOkButton" }) do
         log("dialog: Start")
         ExecuteInGameThreadWithDelay(300, function()
             ExecuteInGameThread(function()
-                if loading or not valid(d.entry.panel) then return end
+                if loading or d.entry.closed or not valid(d.entry.panel) then return end
                 start_run(d.entry)
             end)
         end)
@@ -1363,7 +1395,21 @@ for _, f in ipairs({ "OnReleasedCancelButton", "OnReleasedCloseButton", "OnClick
     end)
 end
 
+-- The game plays a screen's close animation first and only then calls CloseToScreen: while it plays (B / Esc were
+-- pressed), the screen no longer takes input, and neither does our button.
+local function panel_closing(panel)
+    local playing = false
+    pcall(function()
+        for _, f in ipairs({ "Close_Anim", "Close2_Anim" }) do
+            local a = panel[f]
+            if valid(a) and panel:IsAnimationPlaying(a) then playing = true end
+        end
+    end)
+    return playing
+end
+
 local function on_button(entry, source)
+    if entry.closed or panel_closing(entry.panel) then return log("ignored: the screen is closing") end
     log("Auto Clear pressed (" .. (source or "mouse") .. ")")
     if dialog then return end
     if ref_disabled(entry) then return log("ignored: this difficulty is locked in the game") end
@@ -1395,11 +1441,35 @@ hook("/Script/DSClient.DButtonCommon:OnButtonReleased", function(ctx)
     end
 end)
 
+-- The game closes a screen through CloseToScreen (its close button, B and Esc alike): forget its button at once, so
+-- neither L3 nor a dialog still open can act on a screen that is gone.
+hook("/Script/DSClient.DPanelBase:CloseToScreen", function(ctx)
+    local addr = nil
+    pcall(function() addr = ctx:get():GetAddress() end)
+    if not addr then return end
+    closing[addr] = true
+    for k, e in pairs(buttons) do
+        local pa = nil
+        pcall(function() pa = e.panel:GetAddress() end)
+        if pa == addr then
+            buttons[k] = nil
+            e.closed = true
+            if active_entry == e then active_entry = nil; pad_down = false end
+            log(e.kind .. " screen closed")
+        end
+    end
+end)
+
+-- Opened again (its intro animation finished) before the sweep saw it gone: it is open.
+hook("/Script/DSClient.DPanelBase:OnIntroAnimFinish", function(ctx)
+    pcall(function() closing[ctx:get():GetAddress()] = nil end)
+end)
+
 -- The controller key: polled while a Hunt / Raid screen with our button is open (the game's own input handler does
 -- not route stick clicks to UI buttons).
 local function poll_pad()
     local entry = active_entry
-    if loading or not entry or os.clock() - (entry.seen or 0) > 0.7 then pad_down = false; return end
+    if loading or not entry or entry.closed or os.clock() - (entry.seen or 0) > 0.7 then pad_down = false; return end
     local down = false
     pcall(function() down = FindFirstOf("PlayerController"):IsInputKeyDown({ KeyName = FName(CONFIG.PAD_KEY) }) end)
     if down and not pad_down then on_button(entry, "controller " .. CONFIG.PAD_KEY) end
@@ -1441,7 +1511,14 @@ every(500, function()
         for _, sc in ipairs(SCREENS) do
             for _, panel in ipairs(FindAllOf(sc.cls) or {}) do
                 pcall(function()
-                    if valid(panel) and on_screen(panel) then
+                    local shown = valid(panel) and on_screen(panel) and not panel_closing(panel)
+                    local addr = panel:GetAddress()
+                    -- a screen still playing its close animation is not open; once gone, it may open again
+                    if closing[addr] then
+                        if shown then return end
+                        closing[addr] = nil
+                    end
+                    if shown then
                         local e = ensure_button(panel, sc)
                         if e then
                             e.seen = os.clock(); found = e
