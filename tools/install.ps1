@@ -1,4 +1,4 @@
-# Copies the AutoClear mod into the game's UE4SS Mods folder. Keeps the player's clears.txt.
+# Copies the AutoClear mod into the game's UE4SS Mods folder. Never touches the player's data (AutoClear.sav in the save folder, or an older clears.txt).
 # The native part (dlls/main.dll) is copied when it has been built (native/build); the game must be closed for
 # that, since it keeps the DLL open.
 param(

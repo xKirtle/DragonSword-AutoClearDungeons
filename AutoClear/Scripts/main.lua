@@ -8,7 +8,7 @@
 --    selected dungeon id from the open screen, reports finished runs (wins are counted from them), opens the
 --    game's own dialog and reward popup, mirrors Solo Mode's disabled state, and presses the button on L3.
 --  * This script adds the button (a second instance of the screen's own button class) and keeps its label, the
---    win counts and the hourly charges (clears.txt, per dungeon id).
+--    win counts and the hourly charges (AutoClear.sav in the game's Steam Cloud save folder, per dungeon id).
 --  * PLAY_RUNS = true (last resort after a game update): Start plays the run and wins it with the call the game's
 --    own event scripts use, DETUtil.ETMonsterKillInServer(<spawn group>, Monster.HPKill). (Monster.DestroyKill
 --    removes the boss without a win and soft-locks the run: never use it.)
@@ -100,7 +100,39 @@ local function mod_dir()
     local src = debug.getinfo(1, "S").source:gsub("^@", "")
     return (src:gsub("[/\\]Scripts[/\\]main%.lua$", ""))
 end
-local DATA_FILE = mod_dir() .. "\\clears.txt"
+-- Wins and charges live in the game's save folder (DS\Saved\SaveGames\<Steam account id>\AutoClear.sav), which
+-- Steam Cloud syncs (its rules take *.sav there). It's our own text file: the game loads its saves by slot name and
+-- never reads it. Without that folder they stay in the mod folder (clears.txt). Chosen in load_data.
+local OLD_FILE = mod_dir() .. "\\clears.txt"
+local DATA_FILE = OLD_FILE
+
+local function read_file(path)
+    local f = io.open(path, "r")
+    if not f then return nil end
+    local s = f:read("a"); f:close()
+    return s
+end
+
+local function pick_data_file()
+    local ok, dir = pcall(function() return ACN_SaveDir and ACN_SaveDir() end)
+    if not (ok and dir and dir ~= "") then
+        log("the game's save folder was not found: wins are kept in " .. OLD_FILE .. " (not synced)")
+        return
+    end
+    DATA_FILE = dir .. "\\AutoClear.sav"
+    local old, new = read_file(OLD_FILE), read_file(DATA_FILE)
+    if old and not new then
+        local f = io.open(DATA_FILE, "w")
+        if not f then
+            DATA_FILE = OLD_FILE
+            return log("could not write to the save folder: wins are kept in " .. OLD_FILE)
+        end
+        f:write(old); f:close()
+        os.rename(OLD_FILE, OLD_FILE .. ".moved")
+        log("moved clears.txt to " .. DATA_FILE .. " (synced by Steam Cloud; the old file is kept as clears.txt.moved)")
+    end
+    log("wins and charges: " .. DATA_FILE)
+end
 
 local function save_data()
     local f = io.open(DATA_FILE, "w")
@@ -156,6 +188,7 @@ end
 local function title(k) return (label(k):gsub("^[^|]*|%s*", "")) end   -- without the "Hunt |" part
 
 local function load_data()
+    pick_data_file()
     local f = io.open(DATA_FILE, "r")
     if not f then return end
     for line in f:lines() do
@@ -178,7 +211,7 @@ local function load_data()
     local old = {}
     for name, id in pairs(data.ids) do old[#old + 1] = { name, id } end
     if #old > 0 then
-        local src, dst = io.open(DATA_FILE, "r"), io.open(DATA_FILE .. ".bak", "w")
+        local src, dst = io.open(DATA_FILE, "r"), io.open(OLD_FILE .. ".bak", "w")
         if src and dst then dst:write(src:read("a")) end
         if src then src:close() end
         if dst then dst:close() end

@@ -69,8 +69,12 @@ Edit the `CONFIG` table at the top of `AutoClear\Scripts\main.lua` (a text edito
 | `PAD_KEY` | `Gamepad_LeftThumbstick` | controller button for Auto Clear (L3) |
 | `STATUS_KEY` | F7 | show the status |
 
-Your wins and used charges are saved in `AutoClear\clears.txt`, by the game's internal dungeon id, so they don't
-depend on the game's language. Keep this file when updating the mod.
+Your wins and used charges are saved in `AutoClear.sav`, next to the game's own saves in
+`DS\Saved\SaveGames\<your Steam account id>\`, so **Steam Cloud syncs them** between your PCs like your save
+(it's the mod's own text file; the game never reads it). They're kept by the game's internal dungeon id, so they
+don't depend on the game's language. Steam syncs when the game starts and closes: close the game on one PC before
+playing on another. Versions before 0.2 kept them in `AutoClear\clears.txt`; the mod moves that file over by
+itself.
 
 ## After a game update
 
@@ -90,7 +94,8 @@ Please report what the log says along with the game version.
 ## Uninstall
 
 Delete `DS\Binaries\Win64\ue4ss\Mods\AutoClear`. Everything the mod gave you came from the game's own reward
-system, so it stays in your inventory.
+system, so it stays in your inventory. To also remove your Auto Clear progress, delete `AutoClear.sav` from
+`DS\Saved\SaveGames\<your Steam account id>\` (only that file; the others are the game's save).
 
 ## FAQ
 
@@ -98,7 +103,7 @@ system, so it stays in your inventory.
 you get exactly what a normal clear gives. It never touches multiplayer.
 
 **Does it change my save?** Only the way a normal clear does: the game itself grants the rewards and counts the
-clear. The mod's own data is in `clears.txt`.
+clear. The mod's own data is in its own file, `AutoClear.sav`.
 
 **Why a limit per hour?** To keep farming from replacing the game. Raise `MAX_AUTO_PER_HOUR` if you disagree.
 

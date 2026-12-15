@@ -33,6 +33,7 @@
 
 #include <Windows.h>
 #include <algorithm>
+#include <filesystem>
 #include <initializer_list>
 #include <cstdint>
 #include <memory>
@@ -744,6 +745,37 @@ namespace
         return 0;
     }
 
+    auto save_dir() -> std::string
+    {
+        namespace fs = std::filesystem;
+        try
+        {
+            wchar_t exe[MAX_PATH]{};
+            GetModuleFileNameW(nullptr, exe, MAX_PATH);
+            // <game>\DS\Binaries\Win64\DSClient-Win64-Shipping.exe -> <game>\DS\Saved\SaveGames
+            auto root = fs::path(exe).parent_path().parent_path().parent_path() / L"Saved" / L"SaveGames";
+            fs::path best;
+            fs::file_time_type best_time{};
+            for (auto& e : fs::directory_iterator(root))
+            {
+                if (!e.is_directory()) continue;
+                auto name = e.path().filename().wstring();
+                if (name.empty() || !std::all_of(name.begin(), name.end(), [](wchar_t c) { return c >= L'0' && c <= L'9'; })) continue;
+                auto newest = e.last_write_time();
+                for (auto& f : fs::directory_iterator(e.path()))
+                {
+                    if (f.is_regular_file() && f.last_write_time() > newest) newest = f.last_write_time();
+                }
+                if (best.empty() || newest > best_time) { best = e.path(); best_time = newest; }
+            }
+            return best.empty() ? std::string{} : best.string();
+        }
+        catch (...)
+        {
+            return {};
+        }
+    }
+
     auto widen(const std::string& s) -> std::wstring
     {
         if (s.empty()) return {};
@@ -841,6 +873,12 @@ class AutoClearNative : public CppUserModBase
 
         lua.register_function("ACN_Ready", [](const LuaMadeSimple::Lua& l) -> int {
             l.set_bool(g_ready);
+            return 1;
+        });
+        // ACN_SaveDir() -> string: the game's Steam Cloud-synced save folder (DS\Saved\SaveGames\<Steam account id>),
+        // the one written to most recently if there are several, or "" if there is none.
+        lua.register_function("ACN_SaveDir", [](const LuaMadeSimple::Lua& l) -> int {
+            l.set_string(save_dir());
             return 1;
         });
         lua.register_function("ACN_Status", [](const LuaMadeSimple::Lua& l) -> int {
