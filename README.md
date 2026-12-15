@@ -37,7 +37,8 @@ Not affiliated with the game's developer or publisher. Use at your own risk; bac
 1. **Install UE4SS** if you don't have it: download the latest 4.x release from the UE4SS GitHub page and extract it
    into the game's `DS\Binaries\Win64` folder (next to `DSClient-Win64-Shipping.exe`). In Steam: right-click the
    game, **Manage > Browse local files**, then open `DS\Binaries\Win64`.
-2. **Copy the `AutoClear` folder** from this mod into `DS\Binaries\Win64\ue4ss\Mods\`. It contains
+2. **Extract the release zip into the game's folder** (the one with `DS` in it; in Steam: right-click the game,
+   **Manage > Browse local files**). It puts the mod in `DS\Binaries\Win64\ue4ss\Mods\AutoClear`, with
    `Scripts\main.lua`, `dlls\main.dll` and `enabled.txt`; all three are needed.
 3. **Start the game.** The mod is active once you reach the main menu.
 
