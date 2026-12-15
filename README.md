@@ -43,7 +43,6 @@ scripting, so it survives most updates.
       Lua timers running on two threads, 15 Dec 2026)
 - [ ] Raids: unlock and Auto Clear a Raid, skipped and with `PLAY_RUNS = true`
 - [x] Reading the id from the screen: Hunts and dungeons, every difficulty, change with the selection (15 Dec 2026)
-- [ ] Skipping content whose id was never recorded from a run started by hand
 - [ ] After a skip: teleporting, starting a normal run and quest progress still work
 - [ ] Without the native part: no button, and an error in the log
 
