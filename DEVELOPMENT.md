@@ -92,6 +92,11 @@ never scan every object during play.
 
 ## Skipping the run (native part)
 
+**Score.** The built-in server keeps a best score per dungeon (`tb_dungeon_rank`, up to 60000 on Hunts). It is saved
+by the game's run-result handler (`OnGameEnd`, FUN_14607b350 → FUN_145fef490), from the client's own tally of the
+run, and only when higher than the stored one. A skip blocks that handler (it only copies the rewards out), so a
+skipped run never writes a score; a played run (`PLAY_RUNS`) scores as usual.
+
 `native/` is a UE4SS C++ mod (`dlls/main.dll`) that drives the in-process server through a whole solo run: enter,
 teleport completed, loading done, complete, leave, teleport completed. It blocks the game's travel, loading and
 result handlers meanwhile, so the server grants rewards, clear counts and quest progress with no loading screen. The
