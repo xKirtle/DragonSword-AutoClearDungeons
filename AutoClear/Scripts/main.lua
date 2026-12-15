@@ -72,6 +72,7 @@ local buttons = {}     -- lobby layer full name -> { widget, panel, kind }
 local loading = false  -- a map is loading: the UI must not be touched
 local active_entry = nil   -- the button on the Hunt / Raid screen open right now (set by the 500 ms sweep)
 local pad_down = false
+local set_pad_target       -- defined with the screen sweep
 local closing = {}         -- address of a screen the game is closing -> true, until it is really gone
 local dialog = nil     -- the open Auto Clear dialog: { popup, name, entry, key }
 local hook_dungeon_functions
@@ -1454,15 +1455,10 @@ hook("/Script/DSClient.DPanelBase:CloseToScreen", function(ctx)
         if pa == addr then
             buttons[k] = nil
             e.closed = true
-            if active_entry == e then active_entry = nil; pad_down = false end
+            if active_entry == e then active_entry = nil; pad_down = false; set_pad_target(nil) end
             log(e.kind .. " screen closed")
         end
     end
-end)
-
--- Opened again (its intro animation finished) before the sweep saw it gone: it is open.
-hook("/Script/DSClient.DPanelBase:OnIntroAnimFinish", function(ctx)
-    pcall(function() closing[ctx:get():GetAddress()] = nil end)
 end)
 
 -- The controller key: polled while a Hunt / Raid screen with our button is open (the game's own input handler does
@@ -1477,7 +1473,7 @@ local function poll_pad()
 end
 
 every(50, function()
-    if loading or not active_entry then return false end
+    if loading or not active_entry or native_pad then return false end
     pcall(poll_pad)
     return false
 end)
@@ -1503,42 +1499,97 @@ function on_screen(w)
 end
 
 -- Keep a button on every open Hunt / Raid / dungeon screen, with the selected entry's state on it.
-every(500, function()
-    if loading then return false end
-    ExecuteInGameThread(function()
-        if loading then return end
-        local found = nil
-        for _, sc in ipairs(SCREENS) do
-            for _, panel in ipairs(FindAllOf(sc.cls) or {}) do
-                pcall(function()
-                    local shown = valid(panel) and on_screen(panel) and not panel_closing(panel)
-                    local addr = panel:GetAddress()
-                    -- a screen still playing its close animation is not open; once gone, it may open again
-                    if closing[addr] then
-                        if shown then return end
-                        closing[addr] = nil
-                    end
-                    if shown then
-                        local e = ensure_button(panel, sc)
-                        if e then
-                            e.seen = os.clock(); found = e
-                            if CONFIG.MATCH_SIZE and not e.size_ok then
-                                local ok, err = pcall(match_size, e)
-                                if not ok then e.size_ok = true; log("button size check failed: " .. tostring(err)) end
-                            end
+-- Finds the open Hunt / Raid / dungeon screens and keeps their buttons. Runs when the game opens or closes a screen
+-- (and once at load); while one is open, a half-second refresh keeps its label, charges and dialog timers current.
+local refreshing = false
+local pad_target = nil     -- the button the native controller-key hook presses
+local native_pad = false   -- that hook is in place (else L3 is checked every 50 ms while a screen is open)
+
+set_pad_target = function(entry)
+    if not ACN_PadTarget then return end
+    if entry == pad_target then return end
+    pad_target = entry
+    local addr = 0
+    if entry then pcall(function() addr = entry.widget:GetAddress() end) end
+    local ok, on = pcall(ACN_PadTarget, addr, CONFIG.PAD_KEY)
+    native_pad = ok and on == true
+end
+
+local start_refresh
+local function sweep()
+    if loading then return end
+    local found = nil
+    for _, sc in ipairs(SCREENS) do
+        for _, panel in ipairs(FindAllOf(sc.cls) or {}) do
+            pcall(function()
+                local shown = valid(panel) and on_screen(panel) and not panel_closing(panel)
+                local addr = panel:GetAddress()
+                -- a screen still playing its close animation is not open; once gone, it may open again
+                if closing[addr] then
+                    if shown then return end
+                    closing[addr] = nil
+                end
+                if shown then
+                    local e = ensure_button(panel, sc)
+                    if e then
+                        e.seen = os.clock(); found = e
+                        if CONFIG.MATCH_SIZE and not e.size_ok then
+                            local ok, err = pcall(match_size, e)
+                            if not ok then e.size_ok = true; log("button size check failed: " .. tostring(err)) end
                         end
                     end
-                end)
-            end
+                end
+            end)
         end
-        active_entry = found
-        -- keep no references to screens that are not open (their widgets may be freed at any time)
-        local now = os.clock()
-        for k, e in pairs(buttons) do if now - (e.seen or 0) > 0.4 then buttons[k] = nil end end
+    end
+    active_entry = found
+    -- keep no references to screens that are not open (their widgets may be freed at any time)
+    local now = os.clock()
+    for k, e in pairs(buttons) do if now - (e.seen or 0) > 0.4 then buttons[k] = nil end end
+    set_pad_target(found)
+    if found then start_refresh() end
+end
+
+-- the open screen's button, kept current; stops once no screen is open
+start_refresh = function()
+    if refreshing then return end
+    refreshing = true
+    every(500, function()
+        if loading then return false end
+        local e = active_entry
+        if e and not e.closed and valid(e.panel) and on_screen(e.panel) and not panel_closing(e.panel) then
+            pcall(ensure_button, e.panel, e.screen)
+            e.seen = os.clock()
+        else
+            sweep()
+        end
         pcall(dialog_tick)
+        if not active_entry and not dialog then refreshing = false; return true end
+        return false
     end)
-    return false
+end
+
+-- the game opens a screen: its intro animation finished
+hook("/Script/DSClient.DPanelBase:OnIntroAnimFinish", function(ctx)
+    local cls = nil
+    pcall(function() closing[ctx:get():GetAddress()] = nil; cls = ctx:get():GetClass():GetFName():ToString() end)
+    for _, sc in ipairs(SCREENS) do
+        if cls == sc.cls then
+            ExecuteInGameThreadWithDelay(16, function() ExecuteInGameThread(sweep) end)
+            return
+        end
+    end
 end)
+ExecuteInGameThreadWithDelay(1000, function() ExecuteInGameThread(sweep) end)   -- screens already open (Ctrl+R)
+-- Earlier signs of a screen opening: it fills its list or selects its first entry while the intro still plays.
+for _, f in ipairs({ "/Script/DSClient.DPanelBossBase:OnSelectedItemObjectMonsterWidget",
+                     "/Script/DSClient.DPanelDungeon:SetDifficultList", "/Script/DSClient.DPanelDungeon:SetRepeatTab",
+                     "/Script/DSClient.DPanelDungeon:OnReleaseDungeonButton" }) do
+    pcall(hook, f, function()
+        if active_entry and not active_entry.closed then return end
+        ExecuteInGameThreadWithDelay(16, function() ExecuteInGameThread(sweep) end)
+    end)
+end
 
 ---------------------------------------------------------------------------------------------------------- controls
 

@@ -68,6 +68,9 @@ namespace
     // DPopupPublicMultiPurpose's setup: (popup, mode, title string id or 0, FString* text, confirm label id,
     // cancel label id). Mode 2 shows Confirm and Cancel, others Confirm only. Frees the text's buffer.
     constexpr Pattern P_SetupPopup{"SetupPopup", "48 8B C4 48 81 EC 88 00 00 00 48 89 58 08 0F B6 DA 48 89 68"};
+    // UGameViewportClient::RemapControllerInput(FInputKeyEventArgs&): every controller key event passes here, from any
+    // kind of controller (vtable +0x2E8 in UE 5.3; DS does not override it).
+    constexpr Pattern P_RemapControllerInput{"RemapControllerInput", "48 89 5C 24 10 56 48 83 EC 20 48 8B F1 48 8B DA 48 8B 49 78"};
     constexpr Pattern P_OnTeleportRes{"OnTeleportRes", "48 8B C4 4C 89 40 18 48 89 48 08 55 48 8D 68 A1 48 81 EC E0"};
     // The game's sender for TELEPORT_COMPLETED_REQ (id 1241 = 0x4D9 at the end).
     constexpr Pattern P_SendTeleportCompleted{
@@ -177,6 +180,9 @@ namespace
     OpenPopupFn g_open_popup{};
     SetupPopupFn g_setup_popup{};
     RC::Unreal::FWeakObjectPtr g_dialog;          // our open dialog
+    uint64_t t_remap{};
+    RC::Unreal::FWeakObjectPtr g_pad_target;      // the Auto Clear button the controller key presses, while a screen is open
+    uint32_t g_pad_key{};                         // that key's FName comparison index
 
     SoloEnterFn g_solo_enter{};
     LoadingDoneFn g_loading_done{};
@@ -324,6 +330,19 @@ namespace
         PLH::FnCast(t_on_teleport_res, &hk_on_teleport_res)(p, a2, a3);
     }
 
+    // The controller key, the moment it is pressed: press our button the way a click does (its OnButtonReleased), so
+    // the Lua side handles it exactly like a mouse click.
+    auto hk_remap(uintptr_t self, uint8_t* args) -> void
+    {
+        reinterpret_cast<void (*)(uintptr_t, uint8_t*)>(t_remap)(self, args);
+        // FInputKeyEventArgs: FKey at +0x10 (its FName first), EInputEvent at +0x28 (0 = pressed)
+        if (!g_pad_key || *reinterpret_cast<uint32_t*>(args + 0x10) != g_pad_key || args[0x28] != 0) return;
+        auto target = g_pad_target.Get();
+        if (!target) return;
+        auto fn = target->GetFunctionByNameInChain(STR("OnButtonReleased"));
+        if (fn) target->ProcessEvent(fn, nullptr);
+    }
+
     auto hk_set_disable(uintptr_t self, bool off) -> void
     {
         using Fn = void (*)(uintptr_t, bool);
@@ -414,6 +433,10 @@ namespace
                 g_setup_popup = reinterpret_cast<SetupPopupFn>(setup[0]);
             }
             g_screen_status += (g_open_popup ? "; dialog ok" : "; dialog not found");
+            auto remap = find_all(t, P_RemapControllerInput, 2);
+            bool pad = remap.size() == 1 && detour(remap[0], reinterpret_cast<void*>(&hk_remap), &t_remap);
+            if (!pad) t_remap = 0;
+            g_screen_status += (pad ? "; controller key ok" : "; controller key not found");
         }
 
         // The holder global: every match must point at the same address.
@@ -790,6 +813,20 @@ class AutoClearNative : public CppUserModBase
             std::string v[4];
             for (auto& x : v) if (l.is_string()) x = std::string(l.get_string());
             l.set_integer(static_cast<int64_t>(open_dialog(widen(v[0]), widen(v[1]), widen(v[2]), widen(v[3]))));
+            return 1;
+        });
+        // ACN_PadTarget(our DButtonCommon address or 0, key name) -> bool: the button the controller key presses
+        // (0: none). False if the hook is not in place (the Lua side then checks the key itself).
+        lua.register_function("ACN_PadTarget", [](const LuaMadeSimple::Lua& l) -> int {
+            using namespace RC::Unreal;
+            auto addr = l.is_integer() ? static_cast<uintptr_t>(l.get_integer()) : 0;
+            std::string key = l.is_string() ? std::string(l.get_string()) : std::string("Gamepad_LeftThumbstick");
+            if (!t_remap) { l.set_bool(false); return 1; }
+            auto wkey = widen(key);
+            g_pad_key = FName(wkey.c_str(), FNAME_Find).GetComparisonIndex().ToUnstableInt();
+            if (addr) g_pad_target = reinterpret_cast<UObject*>(addr);
+            else g_pad_target = static_cast<UObject*>(nullptr);
+            l.set_bool(true);
             return 1;
         });
         // ACN_DialogOpen() -> bool: our dialog is still on screen.
