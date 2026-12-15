@@ -15,7 +15,7 @@ touches the game's own code.
       abandoned one sends no result and doesn't (15 Dec 2026)
 - [x] Without the native part: no button, and an error in the log (15 Dec 2026)
 - [x] Trait dungeons: `DPanelDungeonAbility`'s dungeon id read natively; button, dialog and names (15 Dec 2026)
-- [ ] Trait dungeons: a Solo win counts, and a skip works once unlocked
+- [x] Trait dungeons: a Solo win counts, and a skip works once unlocked (15 Dec 2026)
 
 ## The game
 
