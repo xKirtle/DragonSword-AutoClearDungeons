@@ -57,7 +57,11 @@ local CONFIG = {
 local KILL_TAG = "Monster.HPKill"
 local NOTICE_TRANSPARENT = 52   -- DENM_PopupPanelType::NoticeTransparent
 
-local data = { clears = {}, auto = {}, ids = {}, types = {} }
+-- Wins are kept per dungeon id ("#100001"), the game's own language-independent id, read from the open screen or
+-- from the run the game started (native part). Without the native part they fall back to the on-screen
+-- "<Kind> | <name> | <difficulty>", which is merged into the id the first time the id is known.
+-- names: the on-screen text last seen for each id (for messages); ids: legacy name -> id, only while converting.
+local data = { clears = {}, auto = {}, ids = {}, types = {}, names = {} }
 local retry_auto = nil  -- when Retry was pressed on an auto-won run (os.clock)
 local arm_next = false -- set by the button just before it presses Single Play
 local pending = nil    -- { kind, key, armed } from Single Play until we are back in the open world
@@ -114,42 +118,89 @@ local function mod_dir()
 end
 local DATA_FILE = mod_dir() .. "\\clears.txt"
 
-local function load_data()
-    local f = io.open(DATA_FILE, "r")
-    if not f then return end
-    for line in f:lines() do
-        local a, b = line:match("^([^\t#][^\t]*)\t([^\t]+)$")
-        if a == "auto" then
-            if tonumber(b) then table.insert(data.auto, tonumber(b)) end
-        elseif a and a:sub(1, 3) == "id:" and tonumber(b) then
-            data.ids[a:sub(4)] = tonumber(b)
-        elseif a and a:sub(1, 5) == "type:" and tonumber(b) then
-            data.types[a:sub(6)] = tonumber(b)
-        elseif a and tonumber(b) then
-            data.clears[a] = tonumber(b)
-        end
-    end
-    f:close()
-end
-
 local function save_data()
     local f = io.open(DATA_FILE, "w")
     if not f then return log("could not write " .. DATA_FILE) end
-    f:write("# <Hunt|Raid> | <boss> | <difficulty> <tab> manual clears. Edit a number with the game closed.\n")
+    f:write("# Manual Solo wins per dungeon id (#id) or, without the native part, per on-screen name.\n")
+    f:write("# name: is the boss/dungeon and difficulty last shown for an id; type: the game's start type.\n")
+    f:write("# Edit a number with the game closed.\n")
     local keys = {}
     for k in pairs(data.clears) do keys[#keys + 1] = k end
-    table.sort(keys)
-    for _, k in ipairs(keys) do f:write(k, "\t", data.clears[k], "\n") end
-    -- the game's dungeon id and start type of each, recorded on manual wins (used to skip runs)
-    keys = {}
-    for k in pairs(data.ids) do keys[#keys + 1] = k end
+    for k in pairs(data.names) do if not data.clears[k] then keys[#keys + 1] = k end end
     table.sort(keys)
     for _, k in ipairs(keys) do
-        f:write("id:", k, "\t", data.ids[k], "\n")
+        if data.clears[k] then f:write(k, "\t", data.clears[k], "\n") end
+        if data.names[k] then f:write("name:", k, "\t", data.names[k], "\n") end
         if data.types[k] then f:write("type:", k, "\t", data.types[k], "\n") end
     end
     for _, t in ipairs(data.auto) do f:write("auto\t", t, "\n") end
     f:close()
+end
+
+-- The record key for a boss/dungeon and difficulty: "#<dungeon id>" when the id is known, else the on-screen name.
+-- With merge (loading the file, counting a win), wins kept under the name (older files, or runs without the native
+-- part) move to the id. Without it only the remembered name is updated, in memory: while the selection changes the
+-- screen's label and id can briefly disagree, so the UI never moves wins.
+local function canon(name, id, merge)
+    if not (id and id > 0) then return name end
+    local k = "#" .. id
+    if not name or name:sub(1, 1) == "#" then return k end
+    if not merge then data.names[k] = name; return k end
+    local changed = data.names[k] ~= name
+    data.names[k] = name
+    if data.clears[name] then
+        data.clears[k] = (data.clears[k] or 0) + data.clears[name]
+        data.clears[name] = nil
+        log(string.format("wins for %s moved to dungeon id %d (%d)", name, id, data.clears[k]))
+        changed = true
+    end
+    if data.types[name] then data.types[k] = data.types[k] or data.types[name]; data.types[name] = nil; changed = true end
+    if data.ids[name] then data.ids[name] = nil; changed = true end
+    if changed then save_data() end
+    return k
+end
+
+local function label(k) return k and (data.names[k] or k) or "?" end
+
+-- The dungeon id the open screen would start (native part), or nil.
+local function screen_id(panel)
+    if not (ACN_ScreenId and panel) then return nil end
+    local id = 0
+    pcall(function() id = ACN_ScreenId(panel:GetAddress()) end)
+    return (id and id > 0) and id or nil
+end
+local function title(k) return (label(k):gsub("^[^|]*|%s*", "")) end   -- without the "Hunt |" part
+
+local function load_data()
+    local f = io.open(DATA_FILE, "r")
+    if not f then return end
+    for line in f:lines() do
+        local a, b = line:match("^([^\t]+)\t([^\t]+)$")
+        if not a or a:sub(1, 2) == "# " then
+        elseif a == "auto" then
+            if tonumber(b) then table.insert(data.auto, tonumber(b)) end
+        elseif a:sub(1, 3) == "id:" and tonumber(b) then
+            data.ids[a:sub(4)] = tonumber(b)
+        elseif a:sub(1, 5) == "type:" and tonumber(b) then
+            data.types[a:sub(6)] = tonumber(b)
+        elseif a:sub(1, 5) == "name:" then
+            data.names[a:sub(6)] = b
+        elseif tonumber(b) then
+            data.clears[a] = tonumber(b)
+        end
+    end
+    f:close()
+    -- files from before ids were keys: "id:<name>  <id>" lines say where each name's wins belong
+    local old = {}
+    for name, id in pairs(data.ids) do old[#old + 1] = { name, id } end
+    if #old > 0 then
+        local src, dst = io.open(DATA_FILE, "r"), io.open(DATA_FILE .. ".bak", "w")
+        if src and dst then dst:write(src:read("a")) end
+        if src then src:close() end
+        if dst then dst:close() end
+        for _, p in ipairs(old) do canon(p[1], p[2], true) end
+        log("converted clears.txt to dungeon ids (old file kept as clears.txt.bak)")
+    end
 end
 
 local function budget()
@@ -292,13 +343,14 @@ local function dungeon_debug(panel, say)
 end
 
 local function status_text(key)
+    local shown = label(key)
     local left, wait = budget()
     local cap = left > 0 and (left .. " auto-clears left this hour") or ("hourly cap reached, next in " .. minutes(wait) .. " min")
     if not key then return "AutoClear: " .. cap .. "." end
     local n = data.clears[key] or 0
     local state = n >= CONFIG.CLEARS_TO_UNLOCK and "Auto Clear unlocked"
         or string.format("%d more win(s) to unlock Auto Clear", CONFIG.CLEARS_TO_UNLOCK - n)
-    return string.format("%s: %d win(s), %s; %s.", key, n, state, cap)
+    return string.format("%s: %d win(s), %s; %s.", shown, n, state, cap)
 end
 
 ---------------------------------------------------------------------------------------------------------- monsters
@@ -368,7 +420,7 @@ end
 
 local function start_auto(r)
     r.auto = true
-    notice(string.format("AutoClear: winning %s (%d left this hour). F6 stops.", r.key, budget()))
+    notice(string.format("AutoClear: winning %s (%d left this hour). F6 stops.", label(r.key), budget()))
     local started = os.time()
     every(1500, function()
         if run ~= r or r.victory or not r.armed then return true end
@@ -411,7 +463,7 @@ local function identify(r, tries)
     if run ~= r or r.boss then return end
     if r.kind == "Dungeon" then
         pcall(hook_dungeon_functions)
-        log(string.format("run: %s, %s", tostring(r.key), r.armed and "Auto Clear" or "played by hand"))
+        log(string.format("run: %s, %s", label(r.key), r.armed and "Auto Clear" or "played by hand"))
         if not r.armed then return end
         if not r.key or (data.clears[r.key] or 0) < CONFIG.CLEARS_TO_UNLOCK then return stop("this dungeon is not unlocked") end
         local left, wait = budget()
@@ -433,7 +485,7 @@ local function identify(r, tries)
     end
     r.boss = boss
     pcall(hook_dungeon_functions)
-    log(string.format("run: %s, boss %s (uid %s), %s", tostring(r.key), boss.name, tostring(boss.uid),
+    log(string.format("run: %s, boss %s (uid %s), %s", label(r.key), boss.name, tostring(boss.uid),
         r.armed and "Auto Clear" or "played by hand"))
     if not r.armed then return end
     if not r.key or (data.clears[r.key] or 0) < CONFIG.CLEARS_TO_UNLOCK then return stop("this boss is not unlocked") end
@@ -452,23 +504,25 @@ local function on_victory()
     if r.auto then
         table.insert(data.auto, os.time())
         save_data()
-        log(string.format("auto-won %s (%d left this hour)", r.key, budget()))
+        log(string.format("auto-won %s (%d left this hour)", label(r.key), budget()))
         schedule_retry(r)
     else
-        data.clears[r.key] = (data.clears[r.key] or 0) + 1
-        -- the native part saw the game start this run: keep its dungeon id for skipping
+        -- the native part saw the game start this run: count it under the dungeon id the game used
+        local k = r.key
         if ACN_LastStart then
             local ok, id, typ = pcall(ACN_LastStart)
             if ok and id and id > 0 then
-                if data.ids[r.key] ~= id then log(string.format("%s: dungeon id %d (start type %d)", r.key, id, typ or -1)) end
-                data.ids[r.key], data.types[r.key] = id, typ
+                k = canon(data.names[r.key] or r.key, id, true)
+                if k ~= r.key then log(string.format("%s: dungeon id %d", label(k), id)) end
+                if typ and typ > 0 then data.types[k] = typ end
             end
         end
+        data.clears[k] = (data.clears[k] or 0) + 1
         save_data()
-        if data.clears[r.key] == CONFIG.CLEARS_TO_UNLOCK then
-            notice(r.key .. ": won " .. data.clears[r.key] .. " times, Auto Clear unlocked!")
+        if data.clears[k] == CONFIG.CLEARS_TO_UNLOCK then
+            notice(label(k) .. ": won " .. data.clears[k] .. " times, Auto Clear unlocked!")
         else
-            notice(status_text(r.key))
+            notice(status_text(k))
         end
     end
 end
@@ -510,9 +564,9 @@ hook("/Script/DSClient.DPanelBossBase:OnReleasedSinglePlayButton", function(ctx)
     local panel = ctx:get()
     local kind = panel_kind(panel)
     local retrying = retry_auto and os.clock() - retry_auto < 10
-    pending = { kind = kind, key = menu_key(panel, kind), armed = arm_next or retrying or false }
+    pending = { kind = kind, key = canon(menu_key(panel, kind), screen_id(panel)), armed = arm_next or retrying or false }
     arm_next, retry_auto = false, nil
-    log("single play: " .. tostring(pending.key) .. (pending.armed and " (Auto Clear)" or ""))
+    log("single play: " .. label(pending.key) .. (pending.armed and " (Auto Clear)" or ""))
 end)
 -- Retry on the result screen of an auto-won run: the next run is auto-cleared too (the run's own checks still apply).
 for _, path in ipairs({ "/Script/DSClient.DPopupDungeonResult:OnReleasedRetryButton",
@@ -548,11 +602,11 @@ end)
 for _, path in ipairs({ "/Script/DSClient.DPanelDungeon:OnReleaseStartButton", "/Script/DSClient.DPanelDungeonAbility:OnReleaseStartButton" }) do
     hook(path, function(ctx)
         local key = nil
-        pcall(function() key = dungeon_key(ctx:get()) end)
+        pcall(function() key = canon(dungeon_key(ctx:get()), screen_id(ctx:get())) end)
         local retrying = retry_auto and os.clock() - retry_auto < 10
         pending = { kind = "Dungeon", key = key, armed = arm_next or retrying or false }
         arm_next, retry_auto = false, nil
-        log("dungeon start: " .. tostring(key) .. (pending.armed and " (Auto Clear)" or ""))
+        log("dungeon start: " .. label(key) .. (pending.armed and " (Auto Clear)" or ""))
     end)
 end
 
@@ -993,7 +1047,7 @@ local function ensure_button(panel, screen)
     entry.panel = panel
     local iok, ierr = pcall(sync_icon, entry)
     if not iok and not entry.icon_err then entry.icon_err = true; log("controller icon: " .. tostring(ierr)) end
-    local text, usable = button_label(screen.key(panel))
+    local text, usable = button_label(canon(screen.key(panel), screen_id(panel)))
     if entry.text ~= text or text_of(entry.widget.OnlyText) ~= text then   -- the widget can reset its own text
         set_label(entry.widget, text)
         pcall(function() entry.widget:SetRenderOpacity(1.0) end)   -- always looks clickable: the dialog explains a locked or empty one
@@ -1019,19 +1073,17 @@ end
 -- id, start type (nil, reason when the run can't be skipped)
 local function skip_target(entry, key)
     if not native_ready() then return nil, "native" end
-    local id = nil
-    if ACN_ScreenId and entry and valid(entry.panel) then
-        pcall(function() id = ACN_ScreenId(entry.panel:GetAddress()) end)
-        if id == 0 then id = nil end
-    end
-    local recorded = key and data.ids[key]
+    local id = entry and valid(entry.panel) and screen_id(entry.panel) or nil
+    local recorded = key and key:sub(1, 1) == "#" and tonumber(key:sub(2)) or nil
     if id and recorded and id ~= recorded then
-        log(string.format("%s: screen says dungeon id %d, recorded %d; using the screen's", key, id, recorded))
+        log(string.format("%s: screen says dungeon id %d, the button %d; using the screen's", label(key), id, recorded))
     end
     id = id or recorded
     if not id then return nil, "id" end
-    local t = key and data.types[key]
-    if not t and key and (key:match("^Hunt") or key:match("^Dungeon")) then t = 4 end
+    local k = "#" .. id
+    local t = data.types[k]
+    local kind = label(k):match("^(%a+)") or label(key):match("^(%a+)")
+    if not t and (kind == "Hunt" or kind == "Dungeon") then t = 4 end
     if t ~= 3 and t ~= 4 then return nil, "id" end
     return id, t
 end
@@ -1057,8 +1109,7 @@ local function show_reward_popup(key, left)
         StaticFindObject("/Script/DS.Default__DCustomUtil"):OpenNoticeString("Auto Clear", REWARD_POPUP)
     end)
     if not ok then log("could not open the reward popup: " .. tostring(err)); return false end
-    local name = key:gsub("^[^|]*|%s*", "")
-    local text = string.format("%s cleared (%d charges left)", name, left)
+    local text = string.format("%s cleared (%d charges left)", title(key), left)
     local done = false
     local function try(final)
         if done or loading then return end
@@ -1086,7 +1137,7 @@ end
 local SKIP_STEPS = { [1] = "entering", [2] = "loading", [3] = "completing", [-1] = "starting" }
 
 local function skip_run(key, id)
-    log(string.format("skip: %s (dungeon id %d)", key, id))
+    log(string.format("skip: %s (dungeon id %d)", label(key), id))
     local ok, code, stage = pcall(ACN_Skip, id)
     local blocked = ""
     pcall(function() blocked = ACN_Blocked() end)
@@ -1101,7 +1152,7 @@ local function skip_run(key, id)
     pcall(function() count, list = ACN_Rewards() end)
     log(string.format("skip: %d reward(s): %s", count or 0, tostring(list)))
     if not (count and count > 0 and show_reward_popup(key, budget())) then
-        notice(string.format("Auto Clear: %s cleared. Rewards added (%d charges left).", key:gsub("^[^|]*|%s*", ""), budget()))
+        notice(string.format("Auto Clear: %s cleared. Rewards added (%d charges left).", title(key), budget()))
     end
 end
 
@@ -1109,7 +1160,7 @@ local function start_run(entry)
     local left = budget()
     if left <= 0 then return notice("AutoClear: no charges left.") end
     local key = nil
-    pcall(function() key = entry.screen.key(entry.panel) end)
+    pcall(function() key = canon(entry.screen.key(entry.panel), screen_id(entry.panel)) end)
     if not CONFIG.PLAY_RUNS then
         local id, why = skip_target(entry, key)
         if id then return skip_run(key, id) end
@@ -1125,12 +1176,11 @@ local function dialog_text(key, entry)
     local left = budget()
     local now = os.time()
     local lines = {}
-    local name = key:gsub("^[^|]*|%s*", "")
-    lines[#lines + 1] = name
+    lines[#lines + 1] = title(key)
     lines[#lines + 1] = ""
     local n = data.clears[key] or 0
     if n < CONFIG.CLEARS_TO_UNLOCK then
-        local what = (key:match("^(%a+)") or "boss"):lower()
+        local what = (label(key):match("^(%a+)") or "boss"):lower()
         local more = CONFIG.CLEARS_TO_UNLOCK - n
         lines[#lines + 1] = string.format("Defeat this %s %d more %s in Solo Mode", what, more, more == 1 and "time" or "times")
         lines[#lines + 1] = "to unlock Auto Clear."
@@ -1205,11 +1255,7 @@ end
 local function open_dialog(entry, key)
     -- one at a time: while a dialog is still on screen (or closing), ignore the button
     if #find_dialog_popups() > 0 then return log("a dialog is still on screen") end
-    if ACN_ScreenId and valid(entry.panel) then
-        local id = 0
-        pcall(function() id = ACN_ScreenId(entry.panel:GetAddress()) end)
-        log(string.format("%s: screen id %d (recorded %s)", tostring(key), id or 0, tostring(data.ids[key])))
-    end
+    log(string.format("dialog for %s (%s)", label(key), key))
     local text, _, locked = dialog_text(key, entry)
     local function fallback(why)
         log(why)
@@ -1288,6 +1334,7 @@ local function on_button(entry, source)
     log("Auto Clear pressed (" .. (source or "mouse") .. ")")
     if dialog then return end
     local key = entry.screen.key(entry.panel)
+    if key then key = canon(key, screen_id(entry.panel)) end
     if not key then
         if entry.kind == "Dungeon" then pcall(dungeon_debug, entry.panel) end
         local what = entry.kind == "Dungeon" and "dungeon" or "boss"
@@ -1297,7 +1344,7 @@ local function on_button(entry, source)
     local n = data.clears[key] or 0
     if CONFIG.USE_DIALOG then return open_dialog(entry, key) end
     if n < CONFIG.CLEARS_TO_UNLOCK then
-        return notice(string.format("%s: win it %d more time(s) yourself to unlock Auto Clear.", key, CONFIG.CLEARS_TO_UNLOCK - n))
+        return notice(string.format("%s: win it %d more time(s) yourself to unlock Auto Clear.", label(key), CONFIG.CLEARS_TO_UNLOCK - n))
     end
     local left, wait = budget()
     if left <= 0 then return notice("AutoClear: hourly cap reached, next auto-clear in " .. minutes(wait) .. " min.") end
@@ -1400,7 +1447,7 @@ RegisterConsoleCommandHandler("autoclear", function(full, params, ar)
         local keys = {}
         for k in pairs(data.clears) do keys[#keys + 1] = k end
         table.sort(keys)
-        for _, k in ipairs(keys) do say(string.format("%3d  %s", data.clears[k], k)) end
+        for _, k in ipairs(keys) do say(string.format("%3d  %s  (%s)", data.clears[k], label(k), k)) end
         say(#keys .. " bosses; " .. CONFIG.CLEARS_TO_UNLOCK .. " wins unlock Auto Clear")
     elseif cmd == "pad" and tonumber(params[2]) then
         CONFIG.PAD_ACTION = tonumber(params[2])

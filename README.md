@@ -67,7 +67,11 @@ The `CONFIG` table at the top of `AutoClear\Scripts\main.lua`:
 | `PAD_KEY` | `Gamepad_LeftThumbstick` | controller button for Auto Clear (L3) |
 | `STOP_KEY` / `STATUS_KEY` | F6 / F7 | stop an auto-clear / show status |
 
-Win counts and used charges are kept in `AutoClear\clears.txt`.
+Win counts and used charges are kept in `AutoClear\clears.txt`, per the game's dungeon id (`#100001`, with a
+`name:` line saying which boss and difficulty it is), so they don't depend on the game's language. Without the
+native part the mod can't see ids and counts wins under the on-screen name instead; those move to the id the first
+time the native part sees that content. Files from older versions are converted on load (`clears.txt.bak` keeps the
+old one).
 
 Console commands (F10): `autoclear` (status), `autoclear list` (every boss and its wins).
 
