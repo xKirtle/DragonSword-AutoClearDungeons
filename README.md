@@ -20,9 +20,10 @@ a dialog with the charges and recharge timers, or with how many more wins a lock
 run: no loading screen, and the rewards appear in the game's "items received" popup. If a run can't be skipped, the
 dialog says why and offers only OK; the mod never plays a run unless you set `PLAY_RUNS`.
 
-Skipping needs the native part (`dlls/main.dll`), which reads the selected boss or dungeon from the open screen and
-calls into the game's code directly. A game update can break it: the log then says what is missing, and the dialog
-says runs can't be skipped.
+The mod needs its native part (`dlls/main.dll`): it reads the selected boss or dungeon from the open screen, calls
+into the game's code directly, and handles the screen events and the L3 key. If it doesn't load, the mod stays off
+and the log says so. A game update can break single pieces of it: the log then says what is missing (for example,
+the dialog says runs can't be skipped, or L3 stops pressing the button).
 
 **After a game update, as a last resort:** set `PLAY_RUNS = true` in `AutoClear\Scripts\main.lua`. Start then plays
 the run and wins it for you: about 3 seconds after a Hunt loads the boss is defeated, and in a dungeon each room's
@@ -44,7 +45,7 @@ scripting, so it survives most updates.
 - [x] Reading the id from the screen: Hunts and dungeons, every difficulty, change with the selection (15 Dec 2026)
 - [ ] Skipping content whose id was never recorded from a run started by hand
 - [ ] After a skip: teleporting, starting a normal run and quest progress still work
-- [ ] Without the native part: the dialog says runs can't be skipped
+- [ ] Without the native part: no button, and an error in the log
 
 ## Install
 
@@ -68,9 +69,7 @@ The `CONFIG` table at the top of `AutoClear\Scripts\main.lua`:
 | `STOP_KEY` / `STATUS_KEY` | F6 / F7 | stop an auto-clear / show status |
 
 Win counts and used charges are kept in `AutoClear\clears.txt`, per the game's dungeon id (`#100001`, with a
-`name:` line saying which boss and difficulty it is), so they don't depend on the game's language. Without the
-native part the mod can't see ids and counts wins under the on-screen name instead; those move to the id the first
-time the native part sees that content. Files from older versions are converted on load (`clears.txt.bak` keeps the
+`name:` line saying which boss and difficulty it is), so they don't depend on the game's language. Files from older versions are converted on load (`clears.txt.bak` keeps the
 old one).
 
 Console commands (F10): `autoclear` (status), `autoclear list` (every boss and its wins).

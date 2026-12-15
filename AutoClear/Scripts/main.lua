@@ -71,7 +71,6 @@ local hooked = {}
 local buttons = {}     -- lobby layer full name -> { widget, panel, kind }
 local loading = false  -- a map is loading: the UI must not be touched
 local active_entry = nil   -- the button on the Hunt / Raid screen open right now (set by the 500 ms sweep)
-local pad_down = false
 local set_pad_target       -- defined with the screen sweep
 local closing = {}         -- address of a screen the game is closing -> true, until it is really gone
 local dialog = nil     -- the open Auto Clear dialog: { popup, name, entry, key }
@@ -617,7 +616,7 @@ end
 -- While a map loads, the menu widgets we keep references to are destroyed. Touching one then crashes the game
 -- (pcall cannot catch that), so drop every reference when loading starts and leave the UI alone until it is done.
 loading = false
-local function forget_ui() buttons = {}; active_entry = nil; pad_down = false; dialog = nil end
+local function forget_ui() buttons = {}; active_entry = nil; dialog = nil end
 pcall(function()
     RegisterLoadMapPreHook(function()
         loading = true
@@ -1456,27 +1455,10 @@ hook("/Script/DSClient.DPanelBase:CloseToScreen", function(ctx)
         if pa == addr then
             buttons[k] = nil
             e.closed = true
-            if active_entry == e then active_entry = nil; pad_down = false; set_pad_target(nil) end
+            if active_entry == e then active_entry = nil; set_pad_target(nil) end
             log(e.kind .. " screen closed")
         end
     end
-end)
-
--- The controller key: polled while a Hunt / Raid screen with our button is open (the game's own input handler does
--- not route stick clicks to UI buttons).
-local function poll_pad()
-    local entry = active_entry
-    if loading or not entry or entry.closed or os.clock() - (entry.seen or 0) > 0.7 then pad_down = false; return end
-    local down = false
-    pcall(function() down = FindFirstOf("PlayerController"):IsInputKeyDown({ KeyName = FName(CONFIG.PAD_KEY) }) end)
-    if down and not pad_down then on_button(entry, "controller " .. CONFIG.PAD_KEY) end
-    pad_down = down
-end
-
-every(50, function()
-    if loading or not active_entry or native_pad then return false end
-    pcall(poll_pad)
-    return false
 end)
 
 -- Whether a screen is really on screen: visible itself and in every parent, up to a widget in the viewport. A
@@ -1504,7 +1486,7 @@ end
 -- (and once at load); while one is open, a half-second refresh keeps its label, charges and dialog timers current.
 local refreshing = false
 local pad_target = nil     -- the button the native controller-key hook presses
-local native_pad = false   -- that hook is in place (else L3 is checked every 50 ms while a screen is open)
+local pad_warned = false
 
 set_pad_target = function(entry)
     if not ACN_PadTarget then return end
@@ -1513,12 +1495,13 @@ set_pad_target = function(entry)
     local addr = 0
     if entry then pcall(function() addr = entry.widget:GetAddress() end) end
     local ok, on = pcall(ACN_PadTarget, addr, CONFIG.PAD_KEY)
-    native_pad = ok and on == true
+    if not (ok and on) and not pad_warned then pad_warned = true; log("controller key hook not found: L3 does not press Auto Clear") end
 end
 
 local start_refresh
 local function sweep()
-    if loading then return end
+    -- Without the native part the mod does nothing: it is not a supported setup (log says so at load).
+    if loading or not ACN_Ready then return end
     local found = nil
     for _, sc in ipairs(SCREENS) do
         for _, panel in ipairs(FindAllOf(sc.cls) or {}) do
@@ -1702,6 +1685,6 @@ ExecuteInGameThreadWithDelay(1500, function()
     if ACN_Status then
         log("native part: " .. tostring(ACN_Status()) .. (CONFIG.PLAY_RUNS and " (PLAY_RUNS is on: runs are played)" or ""))
     else
-        log("native part not installed" .. (CONFIG.PLAY_RUNS and "" or ": runs can't be skipped (set PLAY_RUNS = true to play them)"))
+        log("ERROR: native part (dlls\\main.dll) not loaded: Auto Clear is off. Reinstall the mod, or check UE4SS's log for why the DLL failed to load.")
     end
 end)
