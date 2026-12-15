@@ -23,6 +23,10 @@
 #include <DynamicOutput/DynamicOutput.hpp>
 #include <LuaMadeSimple/LuaMadeSimple.hpp>
 #include <polyhook2/Detour/x64Detour.hpp>
+#include <Unreal/UObject.hpp>
+#include <Unreal/UObjectGlobals.hpp>
+#include <Unreal/UClass.hpp>
+#include <Unreal/Core/HAL/UnrealMemory.hpp>
 
 #include <Windows.h>
 #include <cstdint>
@@ -52,6 +56,8 @@ namespace
     constexpr Pattern P_OnLoading{"OnLoading", "40 53 48 83 EC 30 83 79 28 00 49 8B C0 48 8B DA 75 34 45 33"};
     constexpr Pattern P_OnGameEnd{"OnGameEnd", "4C 8B DC 55 56 57 41 56 41 57 49 8D AB 88 FE FF FF 48 81 EC"};
     constexpr Pattern P_OnLeaveRes{"OnLeaveRes", "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 83 79 30 00 49 8B F0"};
+    // DPopupItemReward's "set the item list" (takes a TArray<FDItemInfo> and frees its buffer).
+    constexpr Pattern P_SetItemRewards{"SetItemRewards", "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 48 8B F1 48 8B FA 48 8B 89 58"};
     constexpr Pattern P_OnTeleportRes{"OnTeleportRes", "48 8B C4 4C 89 40 18 48 89 48 08 55 48 8D 68 A1 48 81 EC E0"};
     // The game's sender for TELEPORT_COMPLETED_REQ (id 1241 = 0x4D9 at the end).
     constexpr Pattern P_SendTeleportCompleted{
@@ -137,12 +143,19 @@ namespace
     using HandlerFn = void (*)(uintptr_t packet, uintptr_t a2, uintptr_t a3);
     using SendMatchingStartFn = void (*)(uint32_t id, uint32_t type, uintptr_t a3, uint8_t a4, uintptr_t a5);
     using SendTeleportCompletedFn = void (*)();
+    struct ItemArray { uint8_t* data; int32_t num; int32_t max; };   // TArray<FDItemInfo>
+    using SetItemRewardsFn = void (*)(uintptr_t popup, ItemArray* items);
 
     SoloEnterFn g_solo_enter{};
     LoadingDoneFn g_loading_done{};
     CompleteFn g_complete{};
     LeaveFn g_leave{};
     SendTeleportCompletedFn g_send_teleport_completed{};
+    SetItemRewardsFn g_set_item_rewards{};
+
+    // The rewards of the last skipped run, read from the result message the skip blocked.
+    struct Reward { uint32_t cid; uint32_t count; };
+    std::vector<Reward> g_rewards;
     uintptr_t* g_holder{}; // address of the global pointer to the in-process server holder
 
     // Trampolines to the original handlers.
@@ -189,6 +202,31 @@ namespace
         }
     }
 
+    // A protobuf RepeatedPtrField<ITEM_DROP_INFO>: a tagged pointer (bit 0 set: rep, whose element pointers start
+    // at +8; clear: the single element itself) and the size at +8. ITEM_DROP_INFO: cid +0x40, item_cnt +0x44
+    // (from the message's field-offset table).
+    auto read_drop_list(uintptr_t field) -> void
+    {
+        auto tagged = *reinterpret_cast<uintptr_t*>(field);
+        auto size = *reinterpret_cast<int32_t*>(field + 8);
+        if (!tagged || size <= 0 || size > 256) return;
+        auto elems = (tagged & 1) ? reinterpret_cast<uintptr_t*>(tagged - 1 + 8) : reinterpret_cast<uintptr_t*>(field);
+        for (int32_t i = 0; i < size; ++i)
+        {
+            auto e = elems[i];
+            if (!e) continue;
+            auto cid = *reinterpret_cast<uint32_t*>(e + 0x40);
+            auto count = *reinterpret_cast<uint32_t*>(e + 0x44);
+            if (!cid || !count) continue;
+            bool merged = false;
+            for (auto& r : g_rewards)
+            {
+                if (r.cid == cid) { r.count += count; merged = true; break; }
+            }
+            if (!merged) g_rewards.push_back({cid, count});
+        }
+    }
+
     // ---------------------------------------------------------------- hooks
 
     auto hk_on_connect(uintptr_t p, uintptr_t a2, uintptr_t a3) -> void
@@ -211,6 +249,8 @@ namespace
             if (p)
             {
                 g_blocked_log += " type " + std::to_string(*reinterpret_cast<uint8_t*>(p + 0x60));
+                read_drop_list(p + 0x28); // reward_item_info_list
+                read_drop_list(p + 0x40); // drop_item_info_list
             }
             return;
         }
@@ -271,6 +311,7 @@ namespace
         auto send_matching = one(P_SendMatchingStart);
         auto on_teleport_res = one(P_OnTeleportRes);
         auto send_teleport_completed = one(P_SendTeleportCompleted);
+        auto set_item_rewards = one(P_SetItemRewards);
 
         // The holder global: every match must point at the same address.
         uintptr_t* holder = nullptr;
@@ -298,6 +339,7 @@ namespace
         g_complete = reinterpret_cast<CompleteFn>(complete);
         g_leave = reinterpret_cast<LeaveFn>(leave);
         g_send_teleport_completed = reinterpret_cast<SendTeleportCompletedFn>(send_teleport_completed);
+        g_set_item_rewards = reinterpret_cast<SetItemRewardsFn>(set_item_rewards);
         g_holder = holder;
 
         bool ok = detour(on_connect, reinterpret_cast<void*>(&hk_on_connect), &t_on_connect) &&
@@ -327,6 +369,42 @@ namespace
     // ---------------------------------------------------------------- the skip
 
     // Returns {code, stage}. Stage: 0 ok, 1 enter, 2 loading, 3 complete, -1 not ready / no player.
+    // Fill an open DPopupItemReward with the last skip's rewards, the way the game fills it.
+    auto show_rewards(uintptr_t popup) -> bool
+    {
+        using namespace RC::Unreal;
+        if (!g_set_item_rewards || !popup || g_rewards.empty()) return false;
+        static UClass* cls = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, STR("/Script/DSClient.DPopupItemReward"));
+        auto obj = reinterpret_cast<UObject*>(popup);
+        if (!cls || !obj->IsA(cls)) return false;
+
+        constexpr size_t ITEM_SIZE = 0x28; // FDItemInfo: item id +0x00, uid +0x08, count +0x10
+        ItemArray items{};
+        items.num = items.max = static_cast<int32_t>(g_rewards.size());
+        items.data = static_cast<uint8_t*>(FMemory::Malloc(ITEM_SIZE * g_rewards.size(), 8));
+        if (!items.data) return false;
+        memset(items.data, 0, ITEM_SIZE * g_rewards.size());
+        for (size_t i = 0; i < g_rewards.size(); ++i)
+        {
+            auto e = items.data + i * ITEM_SIZE;
+            *reinterpret_cast<uint64_t*>(e + 0x00) = g_rewards[i].cid;
+            *reinterpret_cast<int32_t*>(e + 0x10) = static_cast<int32_t>(g_rewards[i].count);
+        }
+        g_set_item_rewards(popup, &items); // takes the buffer and frees it
+        return true;
+    }
+
+    auto rewards_text() -> std::string
+    {
+        std::string s;
+        for (auto& r : g_rewards)
+        {
+            if (!s.empty()) s += ", ";
+            s += std::to_string(r.cid) + " x" + std::to_string(r.count);
+        }
+        return s;
+    }
+
     auto skip(uint32_t dungeon_id) -> std::pair<int64_t, int32_t>
     {
         if (!g_ready) return {-1, -1};
@@ -334,6 +412,7 @@ namespace
         if (!mgr) return {-2, -1};
 
         g_blocked_log.clear();
+        g_rewards.clear();
         g_skipping = true;
 
         int64_t code = static_cast<int64_t>(g_solo_enter(mgr, dungeon_id) & 0xffffffff);
@@ -406,6 +485,19 @@ class AutoClearNative : public CppUserModBase
         });
         lua.register_function("ACN_Blocked", [](const LuaMadeSimple::Lua& l) -> int {
             l.set_string(g_blocked_log);
+            return 1;
+        });
+        lua.register_function("ACN_Rewards", [](const LuaMadeSimple::Lua& l) -> int {
+            l.set_integer(static_cast<int64_t>(g_rewards.size()));
+            l.set_string(rewards_text());
+            return 2;
+        });
+        lua.register_function("ACN_ShowRewards", [](const LuaMadeSimple::Lua& l) -> int {
+            if (!l.is_integer())
+            {
+                l.throw_error("ACN_ShowRewards(popup address): integer expected");
+            }
+            l.set_bool(show_rewards(static_cast<uintptr_t>(l.get_integer())));
             return 1;
         });
         lua.register_function("ACN_Skip", [](const LuaMadeSimple::Lua& l) -> int {

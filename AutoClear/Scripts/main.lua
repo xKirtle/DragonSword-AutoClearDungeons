@@ -72,6 +72,19 @@ local hook_dungeon_functions
 
 local function log(s) print("[AutoClear] " .. s .. "\n") end
 
+-- Timers run on the game thread only. (LoopAsync and ExecuteWithDelay run Lua on a second thread that shares this
+-- script's Lua state; over minutes of polling that corrupted the state and crashed the game.)
+-- every(ms, fn): calls fn every ms milliseconds until it returns true.
+local function every(ms, fn)
+    local handle
+    handle = LoopInGameThreadWithDelay(ms, function()
+        local ok, done = pcall(fn)
+        if not ok then log("timer error: " .. tostring(done)) end
+        if done and handle then CancelDelayedAction(handle) end
+    end)
+    return handle
+end
+
 local notice_ok = true
 local function notice(s)
     log(s)
@@ -335,7 +348,7 @@ local function stop(reason)
 end
 
 local function schedule_retry(r)
-    ExecuteWithDelay(CONFIG.RETRY_DELAY_MS, function()
+    ExecuteInGameThreadWithDelay(CONFIG.RETRY_DELAY_MS, function()
         ExecuteInGameThread(function()
             if run ~= r or not (r.armed and pending and pending.armed and CONFIG.AUTO_REPEAT) then return end
             local left, wait = budget()
@@ -355,7 +368,7 @@ local function start_auto(r)
     r.auto = true
     notice(string.format("AutoClear: winning %s (%d left this hour). F6 stops.", r.key, budget()))
     local started = os.time()
-    LoopAsync(1500, function()
+    every(1500, function()
         if run ~= r or r.victory or not r.armed then return true end
         if os.time() - started > CONFIG.KILL_TIMEOUT_S then
             notice("AutoClear: the run was not won in time; finish it yourself.")
@@ -372,7 +385,7 @@ local function start_dungeon(r)
     r.auto = true
     r.killed = {}
     notice(string.format("AutoClear: rooms clear as you enter them; walk to the boss (%d left this hour). F6 stops.", budget()))
-    LoopAsync(1000, function()
+    every(1000, function()
         if run ~= r or r.victory or not r.armed then return true end
         ExecuteInGameThread(function()
             if run ~= r or r.victory or not r.armed or loading then return end
@@ -402,7 +415,7 @@ local function identify(r, tries)
         local left, wait = budget()
         if left <= 0 then return stop("hourly cap reached, next in " .. minutes(wait) .. " min") end
         r.boss = true
-        ExecuteWithDelay(CONFIG.KILL_DELAY_MS, function()
+        ExecuteInGameThreadWithDelay(CONFIG.KILL_DELAY_MS, function()
             ExecuteInGameThread(function() if run == r and not r.victory and r.armed then start_dungeon(r) end end)
         end)
         return
@@ -410,7 +423,7 @@ local function identify(r, tries)
     local boss = find_boss()
     if not boss then
         if tries < 30 then
-            ExecuteWithDelay(1000, function() ExecuteInGameThread(function() identify(r, tries + 1) end) end)
+            ExecuteInGameThreadWithDelay(1000, function() ExecuteInGameThread(function() identify(r, tries + 1) end) end)
         else
             log("no boss found in " .. r.map)
         end
@@ -424,7 +437,7 @@ local function identify(r, tries)
     if not r.key or (data.clears[r.key] or 0) < CONFIG.CLEARS_TO_UNLOCK then return stop("this boss is not unlocked") end
     local left, wait = budget()
     if left <= 0 then return stop("hourly cap reached, next in " .. minutes(wait) .. " min") end
-    ExecuteWithDelay(CONFIG.KILL_DELAY_MS, function()
+    ExecuteInGameThreadWithDelay(CONFIG.KILL_DELAY_MS, function()
         ExecuteInGameThread(function() if run == r and not r.victory and r.armed then start_auto(r) end end)
     end)
 end
@@ -556,7 +569,7 @@ local last_map, last_map_time = nil, 0
 RegisterLoadMapPostHook(function()
     loading = true
     forget_ui()
-    ExecuteWithDelay(1500, function()
+    ExecuteInGameThreadWithDelay(1500, function()
         ExecuteInGameThread(function()
             loading = false
             local world = current_world()
@@ -1006,6 +1019,29 @@ local function can_skip(key)
     return t == 3 or t == 4
 end
 
+-- The game's own reward popup (DENM_PopupPanelType 22 = ItemReward), filled by the native part with the items the
+-- skipped run gave, the way the game fills it after other rewards.
+local REWARD_POPUP = 22
+local function show_reward_popup()
+    if not ACN_ShowRewards then return false end
+    local ok, err = pcall(function()
+        StaticFindObject("/Script/DS.Default__DCustomUtil"):OpenNoticeString("", REWARD_POPUP)
+    end)
+    if not ok then log("could not open the reward popup: " .. tostring(err)); return false end
+    local popup = nil
+    for _, cls in ipairs({ "DPopupItemReward_C", "DPopupItemReward" }) do
+        for _, obj in ipairs(FindAllOf(cls) or {}) do
+            pcall(function() if valid(obj) and obj:IsVisible() then popup = obj end end)
+        end
+        if popup then break end
+    end
+    if not popup then log("the reward popup did not appear"); return false end
+    local shown = false
+    pcall(function() shown = ACN_ShowRewards(popup:GetAddress()) end)
+    log("reward popup " .. (shown and "filled" or "could not be filled"))
+    return shown
+end
+
 local SKIP_STEPS = { [1] = "entering", [2] = "loading", [3] = "completing", [-1] = "starting" }
 
 local function skip_run(key)
@@ -1021,7 +1057,12 @@ local function skip_run(key)
     end
     table.insert(data.auto, os.time())
     save_data()
-    notice(string.format("Auto Clear: %s cleared. Rewards added (%d charges left).", key:gsub("^[^|]*|%s*", ""), budget()))
+    local count, list = 0, ""
+    pcall(function() count, list = ACN_Rewards() end)
+    log(string.format("skip: %d reward(s): %s", count or 0, tostring(list)))
+    if not (count and count > 0 and show_reward_popup()) then
+        notice(string.format("Auto Clear: %s cleared. Rewards added (%d charges left).", key:gsub("^[^|]*|%s*", ""), budget()))
+    end
 end
 
 local function start_run(entry)
@@ -1128,7 +1169,7 @@ local function open_dialog(entry, key)
     dialog_refresh(d)
     log("dialog opened")
     for _, ms in ipairs({ 30, 100, 250, 500 }) do
-        ExecuteWithDelay(ms, function()
+        ExecuteInGameThreadWithDelay(ms, function()
             ExecuteInGameThread(function()
                 if dialog ~= d or loading then return end
                 if not dialog_refresh(d) then dialog = nil end
@@ -1169,7 +1210,7 @@ for _, f in ipairs({ "OnReleasedOkButton" }) do
         dialog = nil
         if d.locked or budget() <= 0 then return log("dialog: OK") end
         log("dialog: Start")
-        ExecuteWithDelay(300, function()
+        ExecuteInGameThreadWithDelay(300, function()
             ExecuteInGameThread(function()
                 if loading or not valid(d.entry.panel) then return end
                 start_run(d.entry)
@@ -1224,9 +1265,9 @@ local function poll_pad()
     pad_down = down
 end
 
-LoopAsync(50, function()
+every(50, function()
     if loading or not active_entry then return false end
-    ExecuteInGameThread(function() pcall(poll_pad) end)
+    pcall(poll_pad)
     return false
 end)
 
@@ -1251,7 +1292,7 @@ function on_screen(w)
 end
 
 -- Keep a button on every open Hunt / Raid / dungeon screen, with the selected entry's state on it.
-LoopAsync(500, function()
+every(500, function()
     if loading then return false end
     ExecuteInGameThread(function()
         if loading then return end
@@ -1365,7 +1406,7 @@ log(string.format("loaded: %d wins unlock Auto Clear, %d auto-clears an hour; F6
     CONFIG.CLEARS_TO_UNLOCK, CONFIG.MAX_AUTO_PER_HOUR))
 ExecuteInGameThread(function() pcall(hook_dungeon_functions) end)
 -- The native part registers its functions just after this script has run.
-ExecuteWithDelay(1500, function()
+ExecuteInGameThreadWithDelay(1500, function()
     if ACN_Status then
         log("native part: " .. tostring(ACN_Status()) .. (CONFIG.SKIP_RUN and "" or " (SKIP_RUN is off)"))
     else

@@ -81,14 +81,31 @@ UE4SS). It has happened in these ways:
   updating the button of a detached dungeon screen until garbage collection freed it about a minute later. A screen
   now counts as open only if it and every parent up to a widget in the viewport are visible (`on_screen`).
 
-Rule of thumb: hold widget references only while their screen is confirmed open (attached, not just "visible"), never poll `FindAllOf` fast, and
+- **Timers on two threads.** `LoopAsync` and `ExecuteWithDelay` run their Lua on a UE4SS worker thread that shares
+  the script's Lua state with the game thread. Idling on a Hunt screen for a few minutes (a 50 ms and a 500 ms poll
+  hopping between threads) corrupted the Lua state: an access violation inside the Lua VM. All timers now use
+  `LoopInGameThreadWithDelay` / `ExecuteInGameThreadWithDelay` (wrapped as `every()`), so mod Lua only runs on the
+  game thread.
+
+Rule of thumb: use only game-thread timers, hold widget references only while their screen is confirmed open (attached, not just "visible"), never poll `FindAllOf` fast, and
 never scan every object during play.
 
-## Skipping the run (planned)
+## Skipping the run (native part)
 
-A C++ UE4SS mod would find the server emulator's dungeon-complete handling by signature and send the same request a
-finished run sends, without loading the dungeon. Faster for players, but tied to the game's binary: expect it to
-break with game updates. The Lua method stays the default.
+`native/` is a UE4SS C++ mod (`dlls/main.dll`) that drives the in-process server through a whole solo run: enter,
+teleport completed, loading done, complete, leave, teleport completed. It blocks the game's travel, loading and
+result handlers meanwhile, so the server grants rewards, clear counts and quest progress with no loading screen. The
+rewards are read from the blocked result message and shown in the game's own `ItemReward` popup (type 22). Every
+function is found by byte pattern; after a game update the log says which pattern is missing, and the Lua mod falls
+back to playing runs. Details and addresses: `research/NOTES.md`.
+
+Build (Visual Studio 2022 with the C++ workload, Rust for UE4SS's patternsleuth, RE-UE4SS at the commit in the
+UE4SS.log header):
+
+    cmake -B native/build -G "Visual Studio 17 2022" -A x64 -DRE_UE4SS_DIR=<RE-UE4SS checkout>
+    cmake --build native/build --config Game__Shipping__Win64 --target AutoClearNative
+
+`tools/install.ps1` copies the DLL when the game is closed.
 
 ## Research tools
 
