@@ -41,7 +41,8 @@ scripting, so it survives most updates.
 - [ ] Idle test: leave the game on a screen with the Auto Clear button for 10+ minutes without a crash (fix for the
       Lua timers running on two threads, 15 Dec 2026)
 - [ ] Raids: unlock and Auto Clear a Raid, skipped and with `PLAY_RUNS = true`
-- [ ] Skipping straight from the screen's id (no run started by hand): a Hunt, a dungeon, and a difficulty switch
+- [x] Reading the id from the screen: Hunts and dungeons, every difficulty, change with the selection (15 Dec 2026)
+- [ ] Skipping content whose id was never recorded from a run started by hand
 - [ ] After a skip: teleporting, starting a normal run and quest progress still work
 - [ ] Without the native part: the dialog says runs can't be skipped
 
