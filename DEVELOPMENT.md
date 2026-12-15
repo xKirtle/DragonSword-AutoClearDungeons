@@ -13,7 +13,7 @@ touches the game's own code.
 - [x] After a skip: teleporting, starting a normal run and quest progress still work (15 Dec 2026)
 - [x] Wins counted from the native run-end report (`ACN_OnRunEnd`): a won Solo run ends with type 4 and counts; an
       abandoned one sends no result and doesn't (15 Dec 2026)
-- [ ] Without the native part: no button, and an error in the log
+- [x] Without the native part: no button, and an error in the log (15 Dec 2026)
 - [x] Trait dungeons: `DPanelDungeonAbility`'s dungeon id read natively; button, dialog and names (15 Dec 2026)
 - [ ] Trait dungeons: a Solo win counts, and a skip works once unlocked
 
