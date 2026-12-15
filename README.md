@@ -73,7 +73,7 @@ Your wins and used charges are saved in `AutoClear.sav`, next to the game's own 
 `DS\Saved\SaveGames\<your Steam account id>\`, so **Steam Cloud syncs them** between your PCs like your save
 (it's the mod's own text file; the game never reads it). They're kept by the game's internal dungeon id, so they
 don't depend on the game's language. Steam syncs when the game starts and closes: close the game on one PC before
-playing on another. Versions before 0.2 kept them in `AutoClear\clears.txt`; the mod moves that file over by
+playing on another. Earlier test builds kept them in `AutoClear\clears.txt`; the mod moves that file over by
 itself.
 
 ## After a game update
