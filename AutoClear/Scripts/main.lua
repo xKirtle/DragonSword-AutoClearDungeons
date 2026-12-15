@@ -1022,12 +1022,7 @@ end
 -- The game's own "items received" popup (DENM_PopupPanelType 23 = ItemNotice, widget DPopupItemNotice), filled by
 -- the native part with the items the skipped run gave. (Type 22, ItemReward, has no widget in this game.)
 local REWARD_POPUP = 23
-local function show_reward_popup(key, left)
-    if not ACN_ShowRewards then return false end
-    local ok, err = pcall(function()
-        StaticFindObject("/Script/DS.Default__DCustomUtil"):OpenNoticeString("", REWARD_POPUP)
-    end)
-    if not ok then log("could not open the reward popup: " .. tostring(err)); return false end
+local function find_reward_popup()
     local popup = nil
     for _, cls in ipairs({ "DPopupItemNotice_C", "DPopupItemNotice" }) do
         for _, obj in ipairs(FindAllOf(cls) or {}) do
@@ -1035,15 +1030,40 @@ local function show_reward_popup(key, left)
         end
         if popup then break end
     end
-    if not popup then log("the reward popup did not appear"); return false end
-    local shown = false
-    local name = key:gsub("^[^|]*|%s*", "")
-    local ok2, err2 = pcall(function()
-        shown = ACN_ShowRewards(popup:GetAddress(), "Auto Clear", string.format("%s cleared (%d charges left)", name, left))
+    return popup
+end
+
+-- The game creates the popup a frame or two after it is asked to, so look for it a few times and fill it once found.
+local function show_reward_popup(key, left)
+    if not ACN_ShowRewards then return false end
+    local ok, err = pcall(function()
+        StaticFindObject("/Script/DS.Default__DCustomUtil"):OpenNoticeString("Auto Clear", REWARD_POPUP)
     end)
-    if not ok2 then log("reward popup error: " .. tostring(err2)) end
-    log("reward popup " .. (shown and "filled" or "could not be filled"))
-    return shown
+    if not ok then log("could not open the reward popup: " .. tostring(err)); return false end
+    local name = key:gsub("^[^|]*|%s*", "")
+    local text = string.format("%s cleared (%d charges left)", name, left)
+    local done = false
+    local function try(final)
+        if done or loading then return end
+        local popup = find_reward_popup()
+        if not popup then
+            if final then
+                done = true
+                log("the reward popup did not appear")
+                notice("Auto Clear: " .. text .. ". Rewards added.")
+            end
+            return
+        end
+        done = true
+        local shown, err2 = false, nil
+        local ok2 = pcall(function() shown = ACN_ShowRewards(popup:GetAddress(), "Auto Clear", text) end)
+        log("reward popup " .. ((ok2 and shown) and "filled" or ("could not be filled " .. tostring(err2))))
+    end
+    try(false)
+    for i, ms in ipairs({ 16, 50, 100, 200, 400, 700 }) do
+        ExecuteInGameThreadWithDelay(ms, function() try(i == 6) end)
+    end
+    return true
 end
 
 local SKIP_STEPS = { [1] = "entering", [2] = "loading", [3] = "completing", [-1] = "starting" }
