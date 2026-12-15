@@ -2,3 +2,5 @@
 clears.txt
 *.log
 dumped.txt
+# native build output
+native/build/

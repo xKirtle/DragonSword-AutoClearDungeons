@@ -22,7 +22,7 @@
 #include <Mod/CppUserModBase.hpp>
 #include <DynamicOutput/DynamicOutput.hpp>
 #include <LuaMadeSimple/LuaMadeSimple.hpp>
-#include <polyhook2/Detour/NatDetour.hpp>
+#include <polyhook2/Detour/x64Detour.hpp>
 
 #include <Windows.h>
 #include <cstdint>
@@ -147,7 +147,7 @@ namespace
 
     // Trampolines to the original handlers.
     uint64_t t_on_connect{}, t_on_loading{}, t_on_game_end{}, t_on_leave_res{}, t_on_teleport_res{}, t_send_matching{};
-    std::vector<std::unique_ptr<PLH::NatDetour>> g_detours;
+    std::vector<std::unique_ptr<PLH::x64Detour>> g_detours;
 
     bool g_ready{};
     std::string g_status{"not started"};
@@ -238,7 +238,7 @@ namespace
 
     auto detour(uint8_t* target, void* hook, uint64_t* tramp) -> bool
     {
-        auto d = std::make_unique<PLH::NatDetour>(reinterpret_cast<uint64_t>(target), reinterpret_cast<uint64_t>(hook), tramp);
+        auto d = std::make_unique<PLH::x64Detour>(reinterpret_cast<uint64_t>(target), reinterpret_cast<uint64_t>(hook), tramp);
         if (!d->hook()) return false;
         g_detours.push_back(std::move(d));
         return true;
