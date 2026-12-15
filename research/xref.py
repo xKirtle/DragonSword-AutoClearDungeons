@@ -1,5 +1,6 @@
 import sys, numpy as np
-E=r"C:\Users\User\Tools\work\DSClient-Win64-Shipping.exe"
+import sys
+E = sys.argv.pop(1) if len(sys.argv) > 1 and sys.argv[1].lower().endswith(".exe") else "DSClient-Win64-Shipping.exe"   # path to the game exe
 d=np.frombuffer(open(E,'rb').read(),dtype=np.uint8)
 RAW,VA,SZ,BASE=0x600,0x1000,0x6ed3a00,0x140000000
 t=d[RAW:RAW+SZ]

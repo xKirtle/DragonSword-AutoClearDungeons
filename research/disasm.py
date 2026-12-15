@@ -1,5 +1,6 @@
 import sys, capstone
-E=r"C:\Users\User\Tools\work\DSClient-Win64-Shipping.exe"
+import sys
+E = sys.argv.pop(1) if len(sys.argv) > 1 and sys.argv[1].lower().endswith(".exe") else "DSClient-Win64-Shipping.exe"   # path to the game exe
 d=open(E,'rb').read()
 BASE=0x140000000
 def off(v): return v-BASE-0x1000+0x600

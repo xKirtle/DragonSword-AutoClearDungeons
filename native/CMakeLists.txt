@@ -2,7 +2,7 @@
 #
 # Needs RE-UE4SS at the commit the game's UE4SS was built from (v4.0.0, 30afe5ff), with submodules.
 # Configure from this folder:
-#   cmake -B build -G "Visual Studio 17 2022" -DRE_UE4SS_DIR=C:/Users/User/Tools/RE-UE4SS
+#   cmake -B build -G "Visual Studio 17 2022" -DRE_UE4SS_DIR=<path to your RE-UE4SS checkout>
 #   cmake --build build --config Game__Shipping__Win64 --target AutoClearNative
 # The DLL goes into the game as Mods/AutoClear/dlls/main.dll (tools/install.ps1 copies it).
 cmake_minimum_required(VERSION 3.22)

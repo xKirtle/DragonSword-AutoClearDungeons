@@ -48,7 +48,7 @@ dungeon directly.
 - `disasm.py <addr> [before] [count]`: disassembles around an address (capstone).
 - `xref.py <addr>...`: finds direct calls/jumps to an address (numpy).
 - `idscan.py <id>...`: finds instructions using a packet ID as an immediate.
-- Ghidra 12.2 (Java 25) project in `C:\Users\User\Tools\ghidra_proj`, for decompiling.
+- Ghidra 12.2 (Java 25) project in `a local Ghidra project`, for decompiling.
 
 ## Teleports (15 Dec 2026)
 

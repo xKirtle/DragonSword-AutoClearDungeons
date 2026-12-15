@@ -4,3 +4,7 @@ clears.txt
 dumped.txt
 # native build output
 native/build/
+
+# stray build output and editor settings
+/build/
+.vscode/
