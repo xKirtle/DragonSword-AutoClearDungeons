@@ -28,6 +28,7 @@
 #include <Unreal/UObject.hpp>
 #include <Unreal/UObjectGlobals.hpp>
 #include <Unreal/UClass.hpp>
+#include <Unreal/UScriptStruct.hpp>
 #include <Unreal/Core/HAL/UnrealMemory.hpp>
 #include <Unreal/FWeakObjectPtr.hpp>
 
@@ -88,9 +89,11 @@ namespace
             "SendMatchingStart",
             "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 20 55 41 56 41 57 48 8D AC 24 70 FE FF FF 48 81 EC 90 02 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 85 80 01 00 00 48 8B"};
     // Every client "send" function loads the in-process server holder like this; the rip-relative
-    // operand of the 'mov rax' (offset 4) is the holder's global.
-    constexpr Pattern P_Holder{"ServerHolder", "84 C0 74 ?? 48 8B 05 ?? ?? ?? ?? 48 8B 58 30 48 8B 48 28"};
+    // operand of the 'mov rax' (offset 4) is the holder's global, and the 'mov rcx, [rax + d8]' (offset 15) loads
+    // the local player from it: d8 (offset 18) is the player's offset in the holder.
+    constexpr Pattern P_Holder{"ServerHolder", "84 C0 74 ?? 48 8B 05 ?? ?? ?? ?? 48 8B 58 ?? 48 8B 48 ??"};
     constexpr int HOLDER_MOV_OFFSET = 4;
+    constexpr int HOLDER_PLAYER_DISP_OFFSET = 18;
     // The game's own call of SoloEnter: lea rcx, [player + manager offset]; mov edx, eax; call SoloEnter. The
     // manager's offset in the player is read from it (v1.2 moved it from +0x1518 to +0x1530).
     constexpr Pattern P_ManagerLea{"DungeonManagerOffset", "49 8D 8E ?? ?? ?? ?? 8B D0 E8"};
@@ -187,7 +190,6 @@ namespace
     using OpenPopupFn = uintptr_t (*)(uintptr_t manager, uint8_t type, int32_t priority, uint8_t force, void* on_open);
     using SetupPopupFn = void (*)(uintptr_t popup, uint8_t mode, uint64_t title_id, StringArg* text, uint32_t ok_id, uint32_t cancel_id);
     constexpr uint8_t DIALOG_POPUP = 48;          // DENM_PopupPanelType::PublicMultiPurpose
-    constexpr int32_t LOCAL_PLAYER_POPUPS = 0x1070; // DsClientLocalPlayer -> its UI manager (popup manager at +0xA0)
     constexpr uint32_t LABEL_CONFIRM = 100001, LABEL_CANCEL = 103; // the ids the game's own confirm dialogs pass
     OpenPopupFn g_open_popup{};
     SetupPopupFn g_setup_popup{};
@@ -252,9 +254,9 @@ namespace
     uint32_t g_last_id{};
     uint32_t g_last_type{};
 
-    // Dungeon manager of the local player: holder -> player (+0x28) -> manager (+g_manager_off, read from the
-    // game's own call of SoloEnter at load).
-    constexpr uintptr_t HOLDER_PLAYER = 0x28;
+    // Dungeon manager of the local player: holder -> player (+g_player_off) -> manager (+g_manager_off), both read
+    // from the game's own code at load.
+    uintptr_t g_player_off{};
     uintptr_t g_manager_off{};
 
     auto dungeon_manager() -> uintptr_t
@@ -262,7 +264,8 @@ namespace
         if (!g_holder) return 0;
         uintptr_t holder = *g_holder;
         if (!holder) return 0;
-        uintptr_t player = *reinterpret_cast<uintptr_t*>(holder + HOLDER_PLAYER);
+        if (!g_player_off) return 0;
+        uintptr_t player = *reinterpret_cast<uintptr_t*>(holder + g_player_off);
         return player && g_manager_off ? player + g_manager_off : 0;
     }
 
@@ -521,16 +524,24 @@ namespace
             g_screen_status += (sel ? "; selection ok" : "; selection not found");
         }
 
-        // The holder global: every match must point at the same address.
+        // The holder global and the player's offset in it: every match must agree on both.
         uintptr_t* holder = nullptr;
-        for (auto hit : find_all(t, P_Holder))
+        uint8_t player_off = 0;
+        for (auto hit : find_all(t, P_Holder, 1024))
         {
             auto ins = hit + HOLDER_MOV_OFFSET;
             auto disp = *reinterpret_cast<int32_t*>(ins + 3);
             auto addr = reinterpret_cast<uintptr_t*>(ins + 7 + disp);
-            if (!holder) holder = addr;
-            else if (holder != addr) { holder = nullptr; missing += std::string(missing.empty() ? "" : ", ") + "ServerHolder (ambiguous)"; break; }
+            auto off = hit[HOLDER_PLAYER_DISP_OFFSET];
+            if (!holder) { holder = addr; player_off = off; }
+            else if (holder != addr || player_off != off)
+            {
+                holder = nullptr;
+                missing += std::string(missing.empty() ? "" : ", ") + "ServerHolder (ambiguous)";
+                break;
+            }
         }
+        if (holder) g_player_off = player_off;
         if (!holder && missing.find("ServerHolder") == std::string::npos)
         {
             missing += std::string(missing.empty() ? "" : ", ") + "ServerHolder (no match)";
@@ -587,10 +598,11 @@ namespace
 
         auto base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
         char buf[256];
-        snprintf(buf, sizeof(buf), "ready (enter +%llX, complete +%llX, holder +%llX, manager +%llX)",
+        snprintf(buf, sizeof(buf), "ready (enter +%llX, complete +%llX, holder +%llX, player +%llX, manager +%llX)",
                  static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(solo_enter) - base),
                  static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(complete) - base),
                  static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(holder) - base),
+                 static_cast<unsigned long long>(g_player_off),
                  static_cast<unsigned long long>(g_manager_off));
         g_status = buf;
         g_ready = true;
@@ -609,6 +621,9 @@ namespace
         if (!cls || !obj->IsA(cls)) return false;
 
         constexpr size_t ITEM_SIZE = 0x28; // FDItemInfo: item id +0x00, uid +0x08, count +0x10, kind +0x21
+        // FDItemInfo has no reflected fields, but its size is: if an update changed it, the layout above is wrong.
+        static UScriptStruct* item = UObjectGlobals::StaticFindObject<UScriptStruct*>(nullptr, nullptr, STR("/Script/DS.DItemInfo"));
+        if (!item || static_cast<size_t>(item->GetStructureSize()) != ITEM_SIZE) return false;
         std::vector<uint8_t> buf(ITEM_SIZE * g_rewards.size(), 0);
         for (size_t i = 0; i < g_rewards.size(); ++i)
         {
@@ -624,12 +639,6 @@ namespace
     }
 
     // ---------------------------------------------------------------- our dialog
-
-    auto read_ptr(uintptr_t addr) -> uintptr_t
-    {
-        __try { return *reinterpret_cast<uintptr_t*>(addr); }
-        __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
-    }
 
     auto child(RC::Unreal::UObject* o, const wchar_t* name) -> RC::Unreal::UObject*
     {
@@ -673,7 +682,15 @@ namespace
         set_text(child(button, STR("OnlyText")), s);
     }
 
-    // The dialog if it is still ours and on screen.
+    // The local player's UI manager (UDsClientLocalPlayer::UIManager, a reflected property), which opens popups.
+    auto ui_manager(RC::Unreal::UObject* player) -> uintptr_t
+    {
+        using namespace RC::Unreal;
+        static UClass* cls = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, STR("/Script/DSClient.DUIManager"));
+        auto m = child(player, STR("UIManager"));
+        return cls && m && m->IsA(cls) ? reinterpret_cast<uintptr_t>(m) : 0;
+    }
+
     // Opens the game's "items received" popup and fills it with the skipped run's rewards, in one call.
     auto open_rewards(const std::wstring& title, const std::wstring& text) -> bool
     {
@@ -681,7 +698,7 @@ namespace
         if (!g_open_popup || g_rewards.empty()) return false;
         auto player = UObjectGlobals::FindFirstOf(STR("DsClientLocalPlayer"));
         if (!player) return false;
-        auto manager = read_ptr(reinterpret_cast<uintptr_t>(player) + LOCAL_PLAYER_POPUPS);
+        auto manager = ui_manager(player);
         if (!manager) return false;
         uint64_t no_callback[8]{};
         auto popup = g_open_popup(manager, ITEM_NOTICE_POPUP, 0, 0, no_callback);
@@ -703,7 +720,7 @@ namespace
         static UClass* cls = UObjectGlobals::StaticFindObject<UClass*>(nullptr, nullptr, STR("/Script/DSClient.DPopupPublicMultiPurpose"));
         auto player = UObjectGlobals::FindFirstOf(STR("DsClientLocalPlayer"));
         if (!cls || !player) return 0;
-        auto manager = read_ptr(reinterpret_cast<uintptr_t>(player) + LOCAL_PLAYER_POPUPS);
+        auto manager = ui_manager(player);
         if (!manager) return 0;
         uint64_t no_callback[8]{};
         auto popup = g_open_popup(manager, DIALOG_POPUP, 0, 0, no_callback);
