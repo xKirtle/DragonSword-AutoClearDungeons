@@ -91,6 +91,9 @@ namespace
     // operand of the 'mov rax' (offset 4) is the holder's global.
     constexpr Pattern P_Holder{"ServerHolder", "84 C0 74 ?? 48 8B 05 ?? ?? ?? ?? 48 8B 58 30 48 8B 48 28"};
     constexpr int HOLDER_MOV_OFFSET = 4;
+    // The game's own call of SoloEnter: lea rcx, [player + manager offset]; mov edx, eax; call SoloEnter. The
+    // manager's offset in the player is read from it (v1.2 moved it from +0x1518 to +0x1530).
+    constexpr Pattern P_ManagerLea{"DungeonManagerOffset", "49 8D 8E ?? ?? ?? ?? 8B D0 E8"};
 
     // Where the open screens keep the selected content's dungeon id, taken from the game's own button handlers
     // (each passes the id to the matching manager). Optional: without them, ids recorded from played runs are used.
@@ -249,9 +252,10 @@ namespace
     uint32_t g_last_id{};
     uint32_t g_last_type{};
 
-    // Dungeon manager of the local player: holder -> player (+0x28) -> manager (+0x1518).
+    // Dungeon manager of the local player: holder -> player (+0x28) -> manager (+g_manager_off, read from the
+    // game's own call of SoloEnter at load).
     constexpr uintptr_t HOLDER_PLAYER = 0x28;
-    constexpr uintptr_t PLAYER_DUNGEON_MANAGER = 0x1518;
+    uintptr_t g_manager_off{};
 
     auto dungeon_manager() -> uintptr_t
     {
@@ -259,7 +263,7 @@ namespace
         uintptr_t holder = *g_holder;
         if (!holder) return 0;
         uintptr_t player = *reinterpret_cast<uintptr_t*>(holder + HOLDER_PLAYER);
-        return player ? player + PLAYER_DUNGEON_MANAGER : 0;
+        return player && g_manager_off ? player + g_manager_off : 0;
     }
 
     auto blocking() -> bool
@@ -532,6 +536,22 @@ namespace
             missing += std::string(missing.empty() ? "" : ", ") + "ServerHolder (no match)";
         }
 
+        // The dungeon manager's offset: every game call of SoloEnter set up this way must agree.
+        if (solo_enter)
+        {
+            int32_t off = -1;
+            for (auto hit : find_all(t, P_ManagerLea))
+            {
+                auto call = hit + 9;
+                if (call + 5 + *reinterpret_cast<int32_t*>(call + 1) != solo_enter) continue;
+                auto disp = *reinterpret_cast<int32_t*>(hit + 3);
+                if (off == -1) off = disp;
+                else if (off != disp) { off = -2; break; }
+            }
+            if (off > 0) g_manager_off = static_cast<uintptr_t>(off);
+            else missing += std::string(missing.empty() ? "" : ", ") + P_ManagerLea.name + (off == -2 ? " (ambiguous)" : " (no match)");
+        }
+
         if (!missing.empty())
         {
             g_status = "patterns not found: " + missing;
@@ -567,10 +587,11 @@ namespace
 
         auto base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
         char buf[256];
-        snprintf(buf, sizeof(buf), "ready (enter +%llX, complete +%llX, holder +%llX)",
+        snprintf(buf, sizeof(buf), "ready (enter +%llX, complete +%llX, holder +%llX, manager +%llX)",
                  static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(solo_enter) - base),
                  static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(complete) - base),
-                 static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(holder) - base));
+                 static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(holder) - base),
+                 static_cast<unsigned long long>(g_manager_off));
         g_status = buf;
         g_ready = true;
     }
